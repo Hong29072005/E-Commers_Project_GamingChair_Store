@@ -11,7 +11,6 @@ class WishlistController extends Controller
     // GET: Show all wishlists
     public function show()
     {
-        
         $wishlists = Wishlist::with(['customer', 'product'])->get();
 
         return response()->json([
@@ -23,8 +22,7 @@ class WishlistController extends Controller
 
     // GET: Search wishlist item by ID
     public function search($id)
-    {
-        
+    {    
         $wishlists = Wishlist::with(['customer', 'product'])->find($id);
 
         if (!$wishlists) {

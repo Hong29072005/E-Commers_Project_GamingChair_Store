@@ -43,16 +43,18 @@ class CustomerController extends Controller
             'last_name'     => 'required|string|max:255',
             'email'         => 'required|string|email|max:255|unique:customers,email',
             'phone'         => 'nullable|string|max:20',
-            'password'      => 'required|string|min:8',
+            'password_hash' => 'required|string|min:8',
             'is_active'     => 'boolean',
         ]);
 
         // Hash password and map to password_hash
-        $data['password_hash'] = Hash::make($data['password']);
-        unset($data['password']);
+        $data['password_hash'] = Hash::make($data['password_hash']);
+        
 
         // Default is_active to true
         $data['is_active'] = $data['is_active'] ?? true;
+
+        
 
         $customer = Customer::create($data);
 
@@ -77,16 +79,16 @@ class CustomerController extends Controller
             'last_name'     => 'sometimes|required|string|max:255',
             'email'         => ['sometimes', 'required', 'email', 'max:255', Rule::unique('customers')->ignore($customer->id)],
             'phone'         => 'nullable|string|max:20',
-            'password'      => 'nullable|string|min:8',
+            'password_hash'      => 'nullable|string|min:8',
             'is_active'     => 'boolean',
         ]);
 
         // Hash password if provided
-        if (!empty($data['password'])) {
-            $data['password_hash'] = Hash::make($data['password']);
+        if (!empty($data['password_hash'])) {
+            $data['password_hash'] = Hash::make($data['password_hash']);
+        }else{
+        unset($data['password_hash']);
         }
-        unset($data['password']);
-
         $customer->update($data);
 
         return response()->json([
@@ -96,7 +98,7 @@ class CustomerController extends Controller
         ], 200);
     }
     // DELETE: Remove customer
-    public function destroy(Request $request, $id)
+    public function destroy($id)
     {
         $customer = Customer::find($id);
         

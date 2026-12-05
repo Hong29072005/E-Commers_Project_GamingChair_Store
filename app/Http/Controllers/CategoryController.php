@@ -11,7 +11,7 @@ class CategoryController extends Controller
     //get categories
     function show()
     {
-        $categories = Category::all();
+        $categories = Category::with(['parent', 'children'])->get();
         return response()->json([
             'status'=>'success',
             'message'=>'Categories retrieved successfully',
@@ -66,7 +66,7 @@ class CategoryController extends Controller
         'name'=>'sometimes|required|string|max:255',
         'slug'=>'sometimes|required|string|unique:categories,slug,'.$id,
         'description'=>'nullable|string',
-        'parent_id'=>'nullable|integer|exists:categories,id'
+        'parent_id' => 'nullable|integer|exists:categories,id|not_in:' . $id,
         ]);
         $category->update($data);
         return response()->json(

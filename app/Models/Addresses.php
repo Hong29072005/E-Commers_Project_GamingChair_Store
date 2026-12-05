@@ -9,7 +9,7 @@ class Addresses extends Model
     public $timestamps = false;
     protected $table = 'addresses';
     protected $fillable = [
-        'customer_id ',
+        'customer_id',
         'label',
         'full_name',
         'phone',

@@ -9,8 +9,7 @@ class ReviewController extends Controller
 {
     // GET: Show all review
     public function show()
-    {
-        
+    {     
         $reviews = Review::with(['product', 'customer', 'order'])->get();
 
         return response()->json([

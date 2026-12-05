@@ -7,10 +7,11 @@ use Illuminate\Database\Eloquent\Model;
 class CartItem extends Model
 {
     protected $table = 'cart_items';
+    public $timestamps = false;
     protected $fillable = [
-        'cart_id ',
-        'product_id ',
-        'variant_id ',
+        'cart_id',
+        'product_id',
+        'variant_id',
         'quantity',
         'added_at'
     ];

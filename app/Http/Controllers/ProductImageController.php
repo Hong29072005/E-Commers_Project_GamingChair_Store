@@ -9,8 +9,7 @@ class ProductImageController extends Controller
 {
     // GET: Show all product images
     public function show()
-    {
-        
+    {  
         $productImages = ProductImage::with(['product', 'variant'])->get();
 
         return response()->json([
@@ -22,8 +21,7 @@ class ProductImageController extends Controller
 
     // GET: Search product image by ID
     public function search($id)
-    {
-        
+    { 
         $productImage = ProductImage::with(['product', 'variant'])->find($id);
 
         if (!$productImage) {
@@ -33,7 +31,6 @@ class ProductImageController extends Controller
                 'data'    => null
             ], 404);
         }
-
         return response()->json([
             'status'  => 'success',
             'message' => 'Product image retrieved successfully',
@@ -47,7 +44,7 @@ class ProductImageController extends Controller
         $data = $request->validate([
             'product_id' => 'required|integer|exists:products,id',
             'variant_id' => 'nullable|integer|exists:product_variants,id',
-            'image_url'  => 'required|image|mimes:jpeg,png,jpg,webp,gif|max:2048',
+            'image_url'  => 'nullable|string',
             'alt_text'   => 'nullable|string|max:150',
             'sort_order' => 'nullable|integer',
         ]);
@@ -89,7 +86,7 @@ class ProductImageController extends Controller
         $data = $request->validate([
             'product_id' => 'required|integer|exists:products,id',
             'variant_id' => 'nullable|integer|exists:product_variants,id',
-            'image_url'  => 'nullable|image|mimes:jpeg,png,jpg,webp,gif|max:2048',
+            'image_url'  => 'nullable|string',
             'alt_text'   => 'nullable|string|max:150',
             'sort_order' => 'nullable|integer',
         ]);
@@ -137,7 +134,7 @@ class ProductImageController extends Controller
         if ($productImage->image_url && file_exists(public_path($productImage->image_url))) {
             unlink(public_path($productImage->image_url));
         }
-
+        
         $productImage->delete();
 
         return response()->json([

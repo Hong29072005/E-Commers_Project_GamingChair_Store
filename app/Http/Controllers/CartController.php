@@ -75,7 +75,7 @@ class CartController extends Controller
         }
 
         $data = $request->validate([
-            'customer_id' => 'required|integer|exists:customers,id|unique:carts,customer_id,' . $id,
+            'customer_id' => 'nullable|integer|exists:customers,id|unique:carts,customer_id,' . $id,
             'session_id'  => 'nullable|string'
         ]);
 
