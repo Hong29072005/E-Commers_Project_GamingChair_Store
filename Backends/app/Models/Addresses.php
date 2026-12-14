@@ -7,7 +7,9 @@ use Illuminate\Database\Eloquent\Model;
 class Addresses extends Model
 {
     public $timestamps = false;
+
     protected $table = 'addresses';
+
     protected $fillable = [
         'customer_id',
         'label',
@@ -19,10 +21,11 @@ class Addresses extends Model
         'state',
         'postal_code',
         'country',
-        'is_default'
+        'is_default',
     ];
-    public function customer(){
+
+    public function customer()
+    {
         return $this->belongsTo(Customer::class, 'customer_id');
     }
-    
 }

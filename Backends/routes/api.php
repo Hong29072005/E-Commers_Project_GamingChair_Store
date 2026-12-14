@@ -122,3 +122,43 @@ Route::post('/product-images', [ProductImageController::class, 'store']);
 Route::get('/product-images/{id}', [ProductImageController::class, 'search']);
 Route::put('/product-images/{id}', [ProductImageController::class, 'update']);
 Route::delete('/product-images/{id}', [ProductImageController::class, 'destroy']);
+
+// ---- Auth, Checkout & Order history (used by the React storefront) ----
+use App\Http\Controllers\AuthController;
+use App\Http\Controllers\CheckoutController;
+
+Route::post('/auth/register', [AuthController::class, 'register']);
+Route::post('/auth/login', [AuthController::class, 'login']);
+Route::post('/checkout', [CheckoutController::class, 'store']);
+Route::get('/customers/{id}/orders', [CheckoutController::class, 'customerOrders']);
+Route::post('/orders/{id}/pay', [CheckoutController::class, 'pay']);
+
+
+// ---- Admin dashboard (needs "Authorization: Bearer <token>" from /admin/login) ----
+use App\Http\Controllers\AdminController;
+use App\Http\Middleware\AdminAuth;
+
+Route::post('/admin/login', [AdminController::class, 'login']);
+
+Route::middleware(AdminAuth::class)->prefix('admin')->group(function () {
+    Route::get('/dashboard', [AdminController::class, 'dashboard']);
+
+    Route::get('/products', [AdminController::class, 'products']);
+    Route::post('/products', [AdminController::class, 'storeProduct']);
+    Route::put('/products/{id}', [AdminController::class, 'updateProduct']);
+    Route::delete('/products/{id}', [AdminController::class, 'destroyProduct']);
+
+    Route::post('/products/{id}/variants', [AdminController::class, 'storeVariant']);
+    Route::put('/variants/{id}', [AdminController::class, 'updateVariant']);
+    Route::post('/variants/{id}/stock', [AdminController::class, 'adjustStock']);
+    Route::delete('/variants/{id}', [AdminController::class, 'destroyVariant']);
+
+    Route::post('/products/{id}/images', [AdminController::class, 'storeImage']);
+    Route::delete('/images/{id}', [AdminController::class, 'destroyImage']);
+
+    Route::post('/categories', [AdminController::class, 'storeCategory']);
+    Route::post('/brands', [AdminController::class, 'storeBrand']);
+
+    Route::get('/orders', [AdminController::class, 'orders']);
+    Route::put('/orders/{id}/status', [AdminController::class, 'updateOrderStatus']);
+});
