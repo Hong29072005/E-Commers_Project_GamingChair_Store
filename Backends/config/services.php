@@ -35,4 +35,14 @@ return [
         ],
     ],
 
+    'bakong' => [
+        'account_id'    => env('BAKONG_ACCOUNT_ID'),
+        'merchant_name' => env('BAKONG_MERCHANT_NAME', 'ERGO LAB'),
+        'city'          => env('BAKONG_CITY', 'Phnom Penh'),
+        'currency'      => env('BAKONG_CURRENCY', 'USD'),
+        'qr_minutes'    => env('BAKONG_QR_MINUTES', 10),
+        'url'           => env('BAKONG_API_URL', 'https://api-bakong.nbc.gov.kh'),
+        'token'         => env('BAKONG_TOKEN'),
+    ],
+
 ];

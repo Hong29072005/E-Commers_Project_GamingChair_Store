@@ -36,6 +36,9 @@ export const api = {
   checkout: (d) => request('/checkout', { method: 'POST', body: body(d) }),
   myOrders: (customerId) => request(`/customers/${customerId}/orders`),
   payOrder: (id) => request(`/orders/${id}/pay`, { method: 'POST' }),
+  createKhqr: (orderId, customerId) => request(`/orders/${orderId}/khqr`, { method: 'POST', body: body({ customer_id: customerId }) }),
+  paymentStatus: (orderId, customerId) => request(`/orders/${orderId}/payment-status?customer_id=${customerId}`),
+  cancelUnpaid: (orderId, customerId) => request(`/orders/${orderId}/cancel-unpaid`, { method: 'POST', body: body({ customer_id: customerId }) }),
 }
 
 // image_url is stored as "products/images/xxx.jpg" -> served from Laravel /public

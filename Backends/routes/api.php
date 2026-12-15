@@ -134,6 +134,14 @@ Route::get('/customers/{id}/orders', [CheckoutController::class, 'customerOrders
 Route::post('/orders/{id}/pay', [CheckoutController::class, 'pay']);
 
 
+// ---- KHQR payment (dynamic QR + automatic check with the bank) ----
+use App\Http\Controllers\KhqrController;
+
+Route::post('/orders/{id}/khqr', [KhqrController::class, 'create']);
+Route::get('/orders/{id}/payment-status', [KhqrController::class, 'status'])->middleware('throttle:60,1');
+Route::post('/orders/{id}/cancel-unpaid', [KhqrController::class, 'cancelUnpaid']);
+
+
 // ---- Admin dashboard (needs "Authorization: Bearer <token>" from /admin/login) ----
 use App\Http\Controllers\AdminController;
 use App\Http\Middleware\AdminAuth;

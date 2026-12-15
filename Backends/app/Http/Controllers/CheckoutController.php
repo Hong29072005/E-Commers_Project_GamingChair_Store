@@ -41,9 +41,9 @@ class CheckoutController extends Controller
         $order = DB::transaction(function () use ($data) {
             $cart = Cart::with(['items.product', 'items.variant'])->findOrFail($data['cart_id']);
 
-            if ($cart->items->isEmpty()) {
-                throw ValidationException::withMessages(['cart_id' => 'Your cart is empty.']);
-            }
+            // if ($cart->items->isEmpty()) {
+            //     throw ValidationException::withMessages(['cart_id' => 'Your cart is empty.']);
+            // }
 
             // Build lines with server-side prices and check stock (lock rows so two buyers can't oversell)
             $lines = [];
@@ -140,6 +140,11 @@ class CheckoutController extends Controller
     public function pay($id)
     {
         $order = Order::with('payments')->findOrFail($id);
+
+        // KHQR orders are confirmed by the bank (KhqrController). The demo button works only on your own computer.
+        if ($order->payment_method === 'khqr' && !app()->environment('local', 'testing')) {
+            return response()->json(['status' => 'error', 'message' => 'KHQR orders are confirmed automatically by the bank.'], 403);
+        }
 
         if ($order->payment_status === 'paid') {
             return response()->json(['status' => 'error', 'message' => 'Order is already paid'], 422);
