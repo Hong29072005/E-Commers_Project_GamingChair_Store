@@ -1,8 +1,11 @@
-// All calls go through the Vite proxy -> Laravel (routes/api.php => /api/...)
-const BASE = import.meta.env.VITE_API_URL ?? '/api'
+const API_BASE = import.meta.env.VITE_API_URL ?? '/api'
+// យកតែ Origin/Domain របស់ Backend (ឧ. https://...up.railway.app) ដោយដក /api ចេញ
+const BACKEND_ORIGIN = /^https?:/.test(API_BASE)
+  ? API_BASE.replace(/\/api\/?$/, '')
+  : ''
 
 async function request(path, options = {}) {
-  const res = await fetch(`${BASE}${path}`, {
+  const res = await fetch(`${API_BASE}${path}`, {
     headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
     ...options,
   })
@@ -41,6 +44,19 @@ export const api = {
   cancelUnpaid: (orderId, customerId) => request(`/orders/${orderId}/cancel-unpaid`, { method: 'POST', body: body({ customer_id: customerId }) }),
 }
 
-// image_url is stored as "products/images/xxx.jpg" -> served from Laravel /public
-export const imageSrc = (url) => (!url ? '' : /^https?:/.test(url) ? url : `/${url.replace(/^\//, '')}`)
+export const imageSrc = (url) => {
+  if (!url) return ''
+  if (/^https?:/.test(url)) return url
+
+  const clean = url.replace(/^\//, '')
+
+  // រូបដែលមកពី Backend storage/uploads/products (បើមាន Backend origin)
+  if (BACKEND_ORIGIN && (clean.startsWith('products/') || clean.startsWith('storage/') || clean.startsWith('uploads/'))) {
+    return `${BACKEND_ORIGIN}/${clean}`
+  }
+
+  // រូប static ក្នុង Frontend /public (ដូចជា /slides/... ឬ /LOGO ERGO LAB.png) ឱ្យ Load ពី Vercel
+  return `/${clean}`
+}
+
 export const money = (n) => `$${Number(n || 0).toFixed(2)}`
