@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react'
 import { imageSrc, money } from '../../api/api'
 import Button from '../ui/Button'
 import Tag from '../ui/Tag'
@@ -5,12 +6,28 @@ import ProductPanel from './ProductPanel'
 
 // One product row in the table (+ its "Stock & photos" panel when opened)
 export default function ProductRow({ p, open, onToggle, onEdit, onDelete, reload }) {
+  const [imgBroken, setImgBroken] = useState(false)
   const stock = p.variant.reduce((s, v) => s + v.stock_quantity, 0)
+  const rawUrl = p.images?.[0]?.image_url || ''
+
+  useEffect(() => {
+    setImgBroken(false)
+  }, [rawUrl])
+
   return (
     <>
       <tr>
         <td className="w-14 text-[28px] text-center">
-          {p.images[0] ? <img className="w-12 h-12 object-cover rounded-lg inline-block" src={imageSrc(p.images[0].image_url)} alt="" /> : '🪑'}
+          {rawUrl && !imgBroken ? (
+            <img
+              className="w-12 h-12 object-cover rounded-lg inline-block"
+              src={imageSrc(rawUrl)}
+              alt=""
+              onError={() => setImgBroken(true)}
+            />
+          ) : (
+            '🪑'
+          )}
         </td>
         <td><b>{p.name}</b><div className="text-muted">{p.sku}</div></td>
         <td>{p.category?.name ?? '—'}<div className="text-muted">{p.brand?.name}</div></td>
