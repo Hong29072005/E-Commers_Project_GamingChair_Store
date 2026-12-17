@@ -174,28 +174,23 @@ function SalesUpdateChart({ data, allOrders }) {
   const padY = 24
   const plotW = width - padX * 2
   const plotH = height - padY * 2
-
   const maxVal = Math.max(1, ...series.primary, ...series.secondary)
 
   const toPoints = (arr) =>
-    arr.map((val, i) => {
-      const x = arr.length === 1 ? padX + plotW / 2 : padX + (i / (arr.length - 1)) * plotW
-      const y = padY + plotH - (Number(val || 0) / maxVal) * plotH
-      return [Number(x.toFixed(1)), Number(y.toFixed(1))]
-    })
-
-  const ptsPrimary = toPoints(series.primary)
-  const ptsSecondary = toPoints(series.secondary)
+    arr.map((val, i) => [
+      Number((padX + (i / (arr.length - 1)) * plotW).toFixed(1)),
+      Number((padY + plotH - (Number(val || 0) / maxVal) * plotH).toFixed(1)),
+    ])
 
   const linePath = (pts) =>
     pts.map(([x, y], i) => `${i === 0 ? 'M' : 'L'} ${x} ${y}`).join(' ')
+  const areaPath = (pts) =>
+    `${linePath(pts)} L ${pts[pts.length - 1][0]} ${padY + plotH} L ${pts[0][0]} ${padY + plotH} Z`
 
-  const areaPath = (pts) => {
-    if (!pts.length) return ''
-    const first = pts[0]
-    const last = pts[pts.length - 1]
-    return `${linePath(pts)} L ${last[0]} ${padY + plotH} L ${first[0]} ${padY + plotH} Z`
-  }
+  const lines = [
+    [toPoints(series.secondary), ITEMS_COLOR, 'dashSoftSecondary', '2'],
+    [toPoints(series.primary), CASH_COLOR, 'dashSoftPrimary', '2.2'],
+  ]
 
   return (
     <div className="mb-6 rounded-xl border border-line bg-surface p-5">
@@ -213,17 +208,13 @@ function SalesUpdateChart({ data, allOrders }) {
             </span>
           </div>
         </div>
-
         <div className="inline-flex rounded-lg border border-line p-0.5 text-xs font-medium">
           {['Daily', 'Weekly', 'Monthly'].map((tab) => (
             <button
               key={tab}
               type="button"
               onClick={() => setRange(tab)}
-              className={`rounded-md px-3 py-1.5 transition ${range === tab
-                ? 'bg-indigo-600 text-white'
-                : 'text-muted hover:text-inherit'
-                }`}
+              className={`rounded-md px-3 py-1.5 transition ${range === tab ? 'bg-indigo-600 text-white' : 'text-muted hover:text-inherit'}`}
             >
               {tab}
             </button>
@@ -232,74 +223,37 @@ function SalesUpdateChart({ data, allOrders }) {
       </div>
 
       <div className="overflow-x-auto">
-        <svg
-          viewBox={`0 0 ${width} ${height}`}
-          className="h-52 w-full min-w-[520px]"
-          role="img"
-          aria-label="Sales update chart"
-        >
+        <svg viewBox={`0 0 ${width} ${height}`} className="h-52 w-full min-w-[520px]" role="img" aria-label="Sales update chart">
           <defs>
-            <linearGradient id="dashSoftPrimary" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor={CASH_COLOR} stopOpacity="0.18" />
-              <stop offset="100%" stopColor={CASH_COLOR} stopOpacity="0.01" />
-            </linearGradient>
-            <linearGradient id="dashSoftSecondary" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor={ITEMS_COLOR} stopOpacity="0.14" />
-              <stop offset="100%" stopColor={ITEMS_COLOR} stopOpacity="0.01" />
-            </linearGradient>
+            {lines.map(([, color, id]) => (
+              <linearGradient key={id} id={id} x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stopColor={color} stopOpacity="0.16" />
+                <stop offset="100%" stopColor={color} stopOpacity="0.01" />
+              </linearGradient>
+            ))}
           </defs>
 
           {[0, 0.25, 0.5, 0.75, 1].map((ratio) => {
             const y = padY + plotH - ratio * plotH
             return (
               <g key={ratio}>
-                <line
-                  x1={padX}
-                  y1={y}
-                  x2={width - padX}
-                  y2={y}
-                  stroke="currentColor"
-                  strokeOpacity="0.08"
-                  strokeDasharray="3 3"
-                />
-                <text
-                  x={padX - 8}
-                  y={y + 4}
-                  textAnchor="end"
-                  className="fill-current text-[10px] opacity-50"
-                >
+                <line x1={padX} y1={y} x2={width - padX} y2={y} stroke="currentColor" strokeOpacity="0.08" strokeDasharray="3 3" />
+                <text x={padX - 8} y={y + 4} textAnchor="end" className="fill-current text-[10px] opacity-50">
                   {Math.round(maxVal * ratio)}
                 </text>
               </g>
             )
           })}
 
-          <path d={areaPath(ptsSecondary)} fill="url(#dashSoftSecondary)" />
-          <path
-            d={linePath(ptsSecondary)}
-            fill="none"
-            stroke={ITEMS_COLOR}
-            strokeWidth="2"
-            strokeLinecap="round"
-          />
+          {lines.map(([pts, color, id, stroke]) => (
+            <g key={id}>
+              <path d={areaPath(pts)} fill={`url(#${id})`} />
+              <path d={linePath(pts)} fill="none" stroke={color} strokeWidth={stroke} strokeLinecap="round" />
+            </g>
+          ))}
 
-          <path d={areaPath(ptsPrimary)} fill="url(#dashSoftPrimary)" />
-          <path
-            d={linePath(ptsPrimary)}
-            fill="none"
-            stroke={CASH_COLOR}
-            strokeWidth="2.2"
-            strokeLinecap="round"
-          />
-
-          {ptsPrimary.map(([x], i) => (
-            <text
-              key={series.labels[i]}
-              x={x}
-              y={height - 4}
-              textAnchor="middle"
-              className="fill-current text-[10px] opacity-50"
-            >
+          {lines[1][0].map(([x], i) => (
+            <text key={series.labels[i]} x={x} y={height - 4} textAnchor="middle" className="fill-current text-[10px] opacity-50">
               {series.labels[i]}
             </text>
           ))}
@@ -343,34 +297,10 @@ export default function Dashboard() {
   })
 
   const topCards = [
-    [
-      'Today sale (cash)',
-      money(todayMetrics.todayCash),
-      `${todayMetrics.todayOrdersCount} paid orders`,
-      'border-t-emerald-500',
-      'bg-emerald-500/15 text-emerald-500',
-    ],
-    [
-      'Today sold (items)',
-      `${todayMetrics.todayItemsCount} items`,
-      todayDateLabel,
-      'border-t-sky-500',
-      'bg-sky-500/15 text-sky-500',
-    ],
-    [
-      'All-time revenue',
-      money(d.revenue),
-      `${d.orders} total orders`,
-      'border-t-indigo-500',
-      'bg-indigo-500/15 text-indigo-500',
-    ],
-    [
-      'Pending orders',
-      d.pending_orders,
-      `${d.total_stock} stock`,
-      'border-t-amber-500',
-      'bg-amber-500/15 text-amber-500',
-    ],
+    ['Today sale (cash)', money(todayMetrics.todayCash), `${todayMetrics.todayOrdersCount} paid orders`, 'border-t-emerald-500', 'bg-emerald-500/15 text-emerald-500'],
+    ['Today sold (items)', `${todayMetrics.todayItemsCount} items`, todayDateLabel, 'border-t-sky-500', 'bg-sky-500/15 text-sky-500'],
+    ['All-time revenue', money(d.revenue), `${d.orders} total orders`, 'border-t-indigo-500', 'bg-indigo-500/15 text-indigo-500'],
+    ['Pending orders', d.pending_orders, `${d.total_stock} stock`, 'border-t-amber-500', 'bg-amber-500/15 text-amber-500'],
   ]
 
   const extraStats = [
@@ -392,29 +322,19 @@ export default function Dashboard() {
 
       <div className="mb-6 grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-4">
         {topCards.map(([label, val, badge, tone, pillTone]) => (
-          <div
-            key={label}
-            className={`flex min-h-[124px] flex-col justify-between rounded-xl border border-line border-t-4 bg-surface px-6 py-5 ${tone}`}
-          >
+          <div key={label} className={`flex min-h-[124px] flex-col justify-between rounded-xl border border-line border-t-4 bg-surface px-6 py-5 ${tone}`}>
             <div className="flex items-start justify-between gap-3">
               <span className="text-sm font-medium text-muted">{label}</span>
-              <span className={`rounded px-2.5 py-0.5 text-xs font-medium ${pillTone}`}>
-                {badge}
-              </span>
+              <span className={`rounded px-2.5 py-0.5 text-xs font-medium ${pillTone}`}>{badge}</span>
             </div>
-            <div className="mt-3 text-3xl font-bold leading-none tracking-tight sm:text-[34px]">
-              {val}
-            </div>
+            <div className="mt-3 text-3xl font-bold leading-none tracking-tight sm:text-[34px]">{val}</div>
           </div>
         ))}
       </div>
 
       <div className="mb-6 grid grid-cols-2 gap-3.5 sm:grid-cols-4">
         {extraStats.map(([k, v]) => (
-          <div
-            key={k}
-            className="flex items-center justify-between rounded-xl border border-line bg-surface px-4 py-3"
-          >
+          <div key={k} className="flex items-center justify-between rounded-xl border border-line bg-surface px-4 py-3">
             <span className="text-sm text-muted">{k}</span>
             <b className="text-lg">{v}</b>
           </div>
@@ -442,9 +362,7 @@ export default function Dashboard() {
                   <td>{v.product_name}</td>
                   <td>{v.color_name}</td>
                   <td>
-                    <Tag status={v.stock_quantity === 0 ? 'cancelled' : 'pending'}>
-                      {v.stock_quantity}
-                    </Tag>
+                    <Tag status={v.stock_quantity === 0 ? 'cancelled' : 'pending'}>{v.stock_quantity}</Tag>
                   </td>
                 </tr>
               ))}
