@@ -141,9 +141,19 @@ function buildOverviewSeries(d, range, allOrders = []) {
   const primary = Array(labels.length).fill(0)
   const secondary = Array(labels.length).fill(0)
 
+  const now = new Date()
+  const monday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - ((now.getDay() + 6) % 7))
+  const nextMonday = new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + 7)
+  const inPeriod = (dt) => {
+    if (range === 'Daily') return dt >= monday && dt < nextMonday // this week
+    const sameYear = dt.getFullYear() === now.getFullYear()
+    if (range === 'Weekly') return sameYear && dt.getMonth() === now.getMonth() // this month
+    return sameYear // this year
+  }
+
   for (const o of paidOrders) {
     const dt = parseDateSafe(o?.paid_at ?? o?.created_at ?? o?.ordered_at)
-    if (!dt) continue
+    if (!dt || !inPeriod(dt)) continue
     const i = bucketOf(dt)
     primary[i] = Number((primary[i] + getOrderTotal(o)).toFixed(2))
     secondary[i] += getOrderItemsCount(o)
@@ -153,6 +163,7 @@ function buildOverviewSeries(d, range, allOrders = []) {
     labels,
     primary,
     secondary,
+    currentIndex: bucketOf(now),
     primaryLabel: 'Paid Cash ($)',
     secondaryLabel: 'Items sold',
   }
@@ -220,6 +231,14 @@ function SalesUpdateChart({ data, allOrders }) {
             </button>
           ))}
         </div>
+      </div>
+
+      <div className="mb-4">
+        <p className="text-sm text-muted">
+          {{ Daily: 'Revenue today', Weekly: 'Revenue this week', Monthly: 'Revenue this month' }[range]}
+        </p>
+        <p className="text-3xl font-bold tracking-tight">{money(series.primary[series.currentIndex])}</p>
+        <p className="text-xs text-muted">{series.secondary[series.currentIndex]} items sold</p>
       </div>
 
       <div className="overflow-x-auto">
