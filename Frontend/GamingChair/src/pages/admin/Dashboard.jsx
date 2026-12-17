@@ -129,7 +129,7 @@ function buildOverviewSeries(d, range, allOrders = []) {
 
   if (range === 'Daily') {
     labels = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
-    bucketOf = (dt) => (dt.getDay() + 6) % 7 // Monday first
+    bucketOf = (dt) => (dt.getDay() + 6) % 7
   } else if (range === 'Weekly') {
     labels = ['Week 1', 'Week 2', 'Week 3', 'Week 4']
     bucketOf = (dt) => Math.min(3, Math.floor((dt.getDate() - 1) / 7))
@@ -142,13 +142,17 @@ function buildOverviewSeries(d, range, allOrders = []) {
   const secondary = Array(labels.length).fill(0)
 
   const now = new Date()
-  const monday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - ((now.getDay() + 6) % 7))
+  const monday = new Date(
+    now.getFullYear(),
+    now.getMonth(),
+    now.getDate() - ((now.getDay() + 6) % 7)
+  )
   const nextMonday = new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + 7)
   const inPeriod = (dt) => {
-    if (range === 'Daily') return dt >= monday && dt < nextMonday // this week
+    if (range === 'Daily') return dt >= monday && dt < nextMonday
     const sameYear = dt.getFullYear() === now.getFullYear()
-    if (range === 'Weekly') return sameYear && dt.getMonth() === now.getMonth() // this month
-    return sameYear // this year
+    if (range === 'Weekly') return sameYear && dt.getMonth() === now.getMonth()
+    return sameYear
   }
 
   for (const o of paidOrders) {
@@ -169,8 +173,8 @@ function buildOverviewSeries(d, range, allOrders = []) {
   }
 }
 
-const CASH_COLOR = '#6366f1' // indigo
-const ITEMS_COLOR = '#f59e0b' // amber
+const CASH_COLOR = '#6366f1'
+const ITEMS_COLOR = '#f59e0b'
 
 function SalesUpdateChart({ data, allOrders }) {
   const [range, setRange] = useState('Daily')
@@ -225,7 +229,10 @@ function SalesUpdateChart({ data, allOrders }) {
               key={tab}
               type="button"
               onClick={() => setRange(tab)}
-              className={`rounded-md px-3 py-1.5 transition ${range === tab ? 'bg-indigo-600 text-white' : 'text-muted hover:text-inherit'}`}
+              className={`rounded-md px-3 py-1.5 transition ${range === tab
+                  ? 'bg-indigo-600 text-white'
+                  : 'text-muted hover:text-inherit'
+                }`}
             >
               {tab}
             </button>
@@ -237,12 +244,19 @@ function SalesUpdateChart({ data, allOrders }) {
         <p className="text-sm text-muted">
           {{ Daily: 'Revenue today', Weekly: 'Revenue this week', Monthly: 'Revenue this month' }[range]}
         </p>
-        <p className="text-3xl font-bold tracking-tight">{money(series.primary[series.currentIndex])}</p>
+        <p className="text-3xl font-bold tracking-tight">
+          {money(series.primary[series.currentIndex])}
+        </p>
         <p className="text-xs text-muted">{series.secondary[series.currentIndex]} items sold</p>
       </div>
 
       <div className="overflow-x-auto">
-        <svg viewBox={`0 0 ${width} ${height}`} className="h-52 w-full min-w-[520px]" role="img" aria-label="Sales update chart">
+        <svg
+          viewBox={`0 0 ${width} ${height}`}
+          className="h-52 w-full min-w-[520px]"
+          role="img"
+          aria-label="Sales update chart"
+        >
           <defs>
             {lines.map(([, color, id]) => (
               <linearGradient key={id} id={id} x1="0" y1="0" x2="0" y2="1">
@@ -256,8 +270,21 @@ function SalesUpdateChart({ data, allOrders }) {
             const y = padY + plotH - ratio * plotH
             return (
               <g key={ratio}>
-                <line x1={padX} y1={y} x2={width - padX} y2={y} stroke="currentColor" strokeOpacity="0.08" strokeDasharray="3 3" />
-                <text x={padX - 8} y={y + 4} textAnchor="end" className="fill-current text-[10px] opacity-50">
+                <line
+                  x1={padX}
+                  y1={y}
+                  x2={width - padX}
+                  y2={y}
+                  stroke="currentColor"
+                  strokeOpacity="0.08"
+                  strokeDasharray="3 3"
+                />
+                <text
+                  x={padX - 8}
+                  y={y + 4}
+                  textAnchor="end"
+                  className="fill-current text-[10px] opacity-50"
+                >
                   {Math.round(maxVal * ratio)}
                 </text>
               </g>
@@ -267,12 +294,24 @@ function SalesUpdateChart({ data, allOrders }) {
           {lines.map(([pts, color, id, stroke]) => (
             <g key={id}>
               <path d={areaPath(pts)} fill={`url(#${id})`} />
-              <path d={linePath(pts)} fill="none" stroke={color} strokeWidth={stroke} strokeLinecap="round" />
+              <path
+                d={linePath(pts)}
+                fill="none"
+                stroke={color}
+                strokeWidth={stroke}
+                strokeLinecap="round"
+              />
             </g>
           ))}
 
           {lines[1][0].map(([x], i) => (
-            <text key={series.labels[i]} x={x} y={height - 4} textAnchor="middle" className="fill-current text-[10px] opacity-50">
+            <text
+              key={series.labels[i]}
+              x={x}
+              y={height - 4}
+              textAnchor="middle"
+              className="fill-current text-[10px] opacity-50"
+            >
               {series.labels[i]}
             </text>
           ))}
@@ -316,10 +355,34 @@ export default function Dashboard() {
   })
 
   const topCards = [
-    ['Today sale (cash)', money(todayMetrics.todayCash), `${todayMetrics.todayOrdersCount} paid orders`, 'border-t-emerald-500', 'bg-emerald-500/15 text-emerald-500'],
-    ['Today sold (items)', `${todayMetrics.todayItemsCount} items`, todayDateLabel, 'border-t-sky-500', 'bg-sky-500/15 text-sky-500'],
-    ['All-time revenue', money(d.revenue), `${d.orders} total orders`, 'border-t-indigo-500', 'bg-indigo-500/15 text-indigo-500'],
-    ['Pending orders', d.pending_orders, `${d.total_stock} stock`, 'border-t-amber-500', 'bg-amber-500/15 text-amber-500'],
+    [
+      'Today sale (cash)',
+      money(todayMetrics.todayCash),
+      `${todayMetrics.todayOrdersCount} paid orders`,
+      'border-t-emerald-500',
+      'bg-emerald-500/15 text-emerald-500',
+    ],
+    [
+      'Today sold (items)',
+      `${todayMetrics.todayItemsCount} items`,
+      todayDateLabel,
+      'border-t-sky-500',
+      'bg-sky-500/15 text-sky-500',
+    ],
+    [
+      'All-time revenue',
+      money(d.revenue),
+      `${d.orders} total orders`,
+      'border-t-indigo-500',
+      'bg-indigo-500/15 text-indigo-500',
+    ],
+    [
+      'Pending orders',
+      d.pending_orders,
+      `${d.total_stock} stock`,
+      'border-t-amber-500',
+      'bg-amber-500/15 text-amber-500',
+    ],
   ]
 
   const extraStats = [
@@ -341,19 +404,29 @@ export default function Dashboard() {
 
       <div className="mb-6 grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-4">
         {topCards.map(([label, val, badge, tone, pillTone]) => (
-          <div key={label} className={`flex min-h-[124px] flex-col justify-between rounded-xl border border-line border-t-4 bg-surface px-6 py-5 ${tone}`}>
+          <div
+            key={label}
+            className={`flex min-h-[124px] flex-col justify-between rounded-xl border border-line border-t-4 bg-surface px-6 py-5 ${tone}`}
+          >
             <div className="flex items-start justify-between gap-3">
               <span className="text-sm font-medium text-muted">{label}</span>
-              <span className={`rounded px-2.5 py-0.5 text-xs font-medium ${pillTone}`}>{badge}</span>
+              <span className={`rounded px-2.5 py-0.5 text-xs font-medium ${pillTone}`}>
+                {badge}
+              </span>
             </div>
-            <div className="mt-3 text-3xl font-bold leading-none tracking-tight sm:text-[34px]">{val}</div>
+            <div className="mt-3 text-3xl font-bold leading-none tracking-tight sm:text-[34px]">
+              {val}
+            </div>
           </div>
         ))}
       </div>
 
       <div className="mb-6 grid grid-cols-2 gap-3.5 sm:grid-cols-4">
         {extraStats.map(([k, v]) => (
-          <div key={k} className="flex items-center justify-between rounded-xl border border-line bg-surface px-4 py-3">
+          <div
+            key={k}
+            className="flex items-center justify-between rounded-xl border border-line bg-surface px-4 py-3"
+          >
             <span className="text-sm text-muted">{k}</span>
             <b className="text-lg">{v}</b>
           </div>
@@ -381,7 +454,9 @@ export default function Dashboard() {
                   <td>{v.product_name}</td>
                   <td>{v.color_name}</td>
                   <td>
-                    <Tag status={v.stock_quantity === 0 ? 'cancelled' : 'pending'}>{v.stock_quantity}</Tag>
+                    <Tag status={v.stock_quantity === 0 ? 'cancelled' : 'pending'}>
+                      {v.stock_quantity}
+                    </Tag>
                   </td>
                 </tr>
               ))}
