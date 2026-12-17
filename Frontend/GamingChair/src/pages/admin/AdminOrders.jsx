@@ -13,8 +13,8 @@ export default function AdminOrders() {
   if (!list) return <p className="text-muted">Loading…</p>
   return (
     <Table>
-      <thead><tr><th>Order</th><th>Customer</th><th>Total</th><th>Payment</th><th>Status</th></tr></thead>
-      <tbody>{list.length === 0 && <tr><td colSpan="5" className="text-muted">No orders yet.</td></tr>}
+      <thead><tr><th>Order</th><th>Customer</th><th>Total</th><th>Payment</th><th>Status</th><th>Receipt</th></tr></thead>
+      <tbody>{list.length === 0 && <tr><td colSpan="6" className="text-muted">No orders yet.</td></tr>}
         {list.map((o) => <OrderRow key={o.id} o={o} reload={reload} />)}</tbody>
     </Table>
   )

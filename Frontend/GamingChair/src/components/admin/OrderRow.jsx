@@ -9,6 +9,7 @@ import Button from '../ui/Button'
 import GridRow from '../ui/GridRow'
 import SummaryRow from '../ui/SummaryRow'
 import Tag from '../ui/Tag'
+import { DeliverySlipActions } from './DeliverySlipActions'
 
 const STATUSES = ['pending', 'paid', 'processing', 'shipped', 'delivered', 'cancelled']
 
@@ -33,9 +34,12 @@ export default function OrderRow({ o, reload }) {
             {STATUSES.map((s) => <option key={s}>{s}</option>)}
           </Select>
         </td>
+        <td onClick={(e) => e.stopPropagation()}>
+          <DeliverySlipActions order={o} />
+        </td>
       </tr>
       {open && (
-        <tr><td colSpan="5"><Panel>
+        <tr><td colSpan="6"><Panel>
           {o.items.map((i) => <SummaryRow key={i.id}><span>{i.product_name}{i.variant_color ? ` (${i.variant_color})` : ''} × {i.quantity}</span><span>{money(i.line_total)}</span></SummaryRow>)}
           <p className="text-muted">Ship to: {o.shipping_address?.full_name}, {o.shipping_address?.phone}, {o.shipping_address?.address_line1}, {o.shipping_address?.city}</p>
           {o.notes && <p className="text-muted">Note: {o.notes}</p>}

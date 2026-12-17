@@ -14,8 +14,14 @@ import KhqrPayment from '../components/checkout/KhqrPayment'
 
 export default function Checkout({ cart, customer, onPlaced }) {
   const [a, setA] = useState({
-    full_name: `${customer.first_name} ${customer.last_name}`, phone: customer.phone || '',
-    address_line1: '', address_line2: '', city: '', state: '', postal_code: '', country: 'Cambodia',
+    full_name: `${customer.first_name} ${customer.last_name}`,
+    phone: customer.phone || '',
+    address_line1: '',
+    address_line2: '',
+    city: '',
+    state: '',
+    postal_code: '',
+    country: 'Cambodia',
   })
   const [method, setMethod] = useState('cash_on_delivery')
   const [notes, setNotes] = useState('')
@@ -27,62 +33,204 @@ export default function Checkout({ cart, customer, onPlaced }) {
   // order created and waiting for payment → show the QR next to the summary
   if (pending) {
     const editOrder = async () => {
-      try { await api.cancelUnpaid(pending.id, customer.id); setPending(null) } catch (ex) { setErr(ex.message) }
+      try {
+        await api.cancelUnpaid(pending.id, customer.id)
+        setPending(null)
+      } catch (ex) {
+        setErr(ex.message)
+      }
     }
     return (
       <Page>
-        <h1>Pay for your order</h1>
-        {err && <Notice>{err}</Notice>}
-        <SplitLayout>
-          <KhqrPayment order={pending} customer={customer} onPaid={() => onPlaced(pending)} onEdit={editOrder} />
-          <OrderSummary cart={cart} />
-        </SplitLayout>
+        <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6 lg:px-8">
+          <div className="mb-6 flex flex-wrap items-center justify-between gap-2 border-b border-white/10 pb-4">
+            <div>
+              <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Pay for your order</h1>
+              <p className="mt-1 text-sm text-muted">
+                Scan the KHQR code to complete your payment, or cancel to update your details.
+              </p>
+            </div>
+            <a href="#/cart" className="text-sm text-muted transition hover:underline">
+              Back to cart
+            </a>
+          </div>
+
+          {err && (
+            <div className="mb-6">
+              <Notice>{err}</Notice>
+            </div>
+          )}
+
+          <div className="rounded-2xl border border-white/10 bg-surface/50 p-4 sm:p-6">
+            <SplitLayout>
+              <KhqrPayment
+                order={pending}
+                customer={customer}
+                onPaid={() => onPlaced(pending)}
+                onEdit={editOrder}
+              />
+              <OrderSummary cart={cart} />
+            </SplitLayout>
+          </div>
+        </div>
       </Page>
     )
   }
 
-  if (cart.items.length === 0) return <Page><p className="text-muted">Your cart is empty. <a href="#/">Keep shopping</a></p></Page>
+  if (cart.items.length === 0) {
+    return (
+      <Page>
+        <div className="mx-auto max-w-4xl px-4 py-12 sm:px-6">
+          <div className="rounded-2xl border border-white/10 bg-surface/60 px-6 py-14 text-center">
+            <p className="text-base font-medium">Your cart is empty.</p>
+            <p className="mt-1 text-sm text-muted">
+              Add ergonomic or gaming chairs from ERGO LAB before proceeding to checkout.
+            </p>
+            <div className="mt-6">
+              <Button as="a" href="#/">
+                Keep shopping
+              </Button>
+            </div>
+          </div>
+        </div>
+      </Page>
+    )
+  }
 
   const place = async (e) => {
     e.preventDefault()
-    setErr(''); setBusy(true)
+    setErr('')
+    setBusy(true)
     try {
       const order = await api.checkout({
-        customer_id: customer.id, cart_id: Number(localStorage.getItem('cart_id')),
-        payment_method: method, notes: notes || null, address: a,
+        customer_id: customer.id,
+        cart_id: Number(localStorage.getItem('cart_id')),
+        payment_method: method,
+        notes: notes || null,
+        address: a,
       })
       if (method === 'khqr') setPending(order) // KHQR → show the QR here
       else onPlaced(order)
-    } catch (ex) { setErr(ex.message) } finally { setBusy(false) }
+    } catch (ex) {
+      setErr(ex.message)
+    } finally {
+      setBusy(false)
+    }
   }
 
   return (
     <Page>
-      <h1>Checkout</h1>
-      <SplitLayout>
-        <Form onSubmit={place}>
-          <h3>Shipping address</h3>
-          <Input placeholder="Full name" value={a.full_name} onChange={set('full_name')} required />
-          <Input placeholder="Phone" value={a.phone} onChange={set('phone')} required />
-          <Input placeholder="Address line 1 (house, street)" value={a.address_line1} onChange={set('address_line1')} required />
-          <Input placeholder="Address line 2 (optional)" value={a.address_line2} onChange={set('address_line2')} />
-          <FieldRow>
-            <Input placeholder="City" value={a.city} onChange={set('city')} required />
-            <Input placeholder="Province / State" value={a.state} onChange={set('state')} />
-          </FieldRow>
-          <FieldRow>
-            <Input placeholder="Postal code" value={a.postal_code} onChange={set('postal_code')} required />
-            <Input placeholder="Country" value={a.country} onChange={set('country')} />
-          </FieldRow>
-          <PaymentMethods method={method} setMethod={setMethod} />
-          <Textarea placeholder="Notes for the seller (optional)" value={notes} onChange={(e) => setNotes(e.target.value)} />
-          {err && <Notice>{err}</Notice>}
-          <Button disabled={busy}>
-            {busy ? 'Placing order…' : method === 'khqr' ? `Pay with KHQR · ${money(cart.total)}` : `Place order · ${money(cart.total)}`}
-          </Button>
-        </Form>
-        <OrderSummary cart={cart} editable />
-      </SplitLayout>
+      <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6 lg:px-8">
+        <div className="mb-6 flex flex-wrap items-baseline justify-between gap-2 border-b border-white/10 pb-4">
+          <div>
+            <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Checkout</h1>
+            <p className="mt-1 text-sm text-muted">
+              Enter your delivery details and choose your preferred payment method.
+            </p>
+          </div>
+          <a href="#/cart" className="text-sm text-muted transition hover:underline">
+            Edit cart
+          </a>
+        </div>
+
+        <SplitLayout>
+          <div className="rounded-2xl border border-white/10 bg-surface/60 p-5 sm:p-6">
+            <Form onSubmit={place}>
+              <div className="space-y-6">
+                {/* Shipping Details Section */}
+                <section className="space-y-4">
+                  <h3 className="border-b border-white/10 pb-2 text-base font-semibold">
+                    Shipping address
+                  </h3>
+                  <FieldRow>
+                    <Input
+                      placeholder="Full name"
+                      value={a.full_name}
+                      onChange={set('full_name')}
+                      required
+                    />
+                    <Input
+                      placeholder="Phone"
+                      value={a.phone}
+                      onChange={set('phone')}
+                      required
+                    />
+                  </FieldRow>
+                  <Input
+                    placeholder="Address line 1 (house, street)"
+                    value={a.address_line1}
+                    onChange={set('address_line1')}
+                    required
+                  />
+                  <Input
+                    placeholder="Address line 2 (optional)"
+                    value={a.address_line2}
+                    onChange={set('address_line2')}
+                  />
+                  <FieldRow>
+                    <Input
+                      placeholder="City"
+                      value={a.city}
+                      onChange={set('city')}
+                      required
+                    />
+                    <Input
+                      placeholder="Province / State"
+                      value={a.state}
+                      onChange={set('state')}
+                    />
+                  </FieldRow>
+                  <FieldRow>
+                    <Input
+                      placeholder="Postal code"
+                      value={a.postal_code}
+                      onChange={set('postal_code')}
+                      required
+                    />
+                    <Input
+                      placeholder="Country"
+                      value={a.country}
+                      onChange={set('country')}
+                    />
+                  </FieldRow>
+                </section>
+
+                {/* Payment Method Section */}
+                <section className="space-y-3 border-t border-white/10 pt-5">
+                  <h3 className="text-base font-semibold">Payment method</h3>
+                  <PaymentMethods method={method} setMethod={setMethod} />
+                </section>
+
+                {/* Order Notes Section */}
+                <section className="space-y-2 border-t border-white/10 pt-5">
+                  <h3 className="text-base font-semibold">Delivery notes</h3>
+                  <Textarea
+                    placeholder="Notes for the seller (optional)"
+                    value={notes}
+                    onChange={(e) => setNotes(e.target.value)}
+                  />
+                </section>
+
+                {err && <Notice>{err}</Notice>}
+
+                <div className="pt-2">
+                  <Button disabled={busy} className="w-full justify-center">
+                    {busy
+                      ? 'Placing order…'
+                      : method === 'khqr'
+                        ? `Pay with KHQR · ${money(cart.total)}`
+                        : `Place order · ${money(cart.total)}`}
+                  </Button>
+                </div>
+              </div>
+            </Form>
+          </div>
+
+          <div className="rounded-2xl border border-white/10 bg-surface/80 p-5 sm:p-6">
+            <OrderSummary cart={cart} editable />
+          </div>
+        </SplitLayout>
+      </div>
     </Page>
   )
 }

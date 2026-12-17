@@ -1,8 +1,6 @@
 const METHODS = [
   ['cash_on_delivery', 'Cash on delivery'],
   ['khqr', 'KHQR (Bakong)'],
-  ['aba_payway', 'ABA PayWay'],
-  ['visa', 'Visa / Mastercard'],
 ]
 
 export default function PaymentMethods({ method, setMethod }) {
