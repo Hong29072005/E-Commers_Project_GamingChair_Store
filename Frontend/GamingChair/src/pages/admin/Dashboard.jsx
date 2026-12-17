@@ -96,10 +96,7 @@ function computeTodayMetrics(d, ordersFromApi = []) {
 
   const todayPaidOrders = todayOrdersAll.filter(isPaidOrder)
 
-  const computedTodayCash = todayPaidOrders.reduce(
-    (sum, o) => sum + getOrderTotal(o),
-    0
-  )
+  const computedTodayCash = todayPaidOrders.reduce((sum, o) => sum + getOrderTotal(o), 0)
 
   const computedTodayItems = todayPaidOrders.reduce(
     (sum, o) => sum + getOrderItemsCount(o),
@@ -121,72 +118,35 @@ function computeTodayMetrics(d, ordersFromApi = []) {
       ? Number(d?.today_items ?? d?.today_sold ?? 0)
       : computedTodayItems
 
-  return {
-    todayCash,
-    todayOrdersCount,
-    todayItemsCount,
-    allOrders,
-  }
+  return { todayCash, todayOrdersCount, todayItemsCount, allOrders }
 }
 
 function buildOverviewSeries(d, range, allOrders = []) {
   const paidOrders = allOrders.filter(isPaidOrder)
 
+  let labels
+  let bucketOf
+
   if (range === 'Daily') {
-    const labels = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
-    const primary = Array(7).fill(0)
-    const secondary = Array(7).fill(0)
-
-    for (const o of paidOrders) {
-      const dt = parseDateSafe(o?.paid_at ?? o?.created_at ?? o?.ordered_at)
-      if (!dt) continue
-      const jsDay = dt.getDay() // 0=Sun, 1=Mon ... 6=Sat
-      const idx = jsDay === 0 ? 6 : jsDay - 1
-      primary[idx] = Number((primary[idx] + getOrderTotal(o)).toFixed(2))
-      secondary[idx] += getOrderItemsCount(o)
-    }
-
-    return {
-      labels,
-      primary,
-      secondary,
-      primaryLabel: 'Paid Cash ($)',
-      secondaryLabel: 'Items sold',
-    }
+    labels = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
+    bucketOf = (dt) => (dt.getDay() + 6) % 7 // Monday first
+  } else if (range === 'Weekly') {
+    labels = ['Week 1', 'Week 2', 'Week 3', 'Week 4']
+    bucketOf = (dt) => Math.min(3, Math.floor((dt.getDate() - 1) / 7))
+  } else {
+    labels = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+    bucketOf = (dt) => dt.getMonth()
   }
 
-  if (range === 'Weekly') {
-    const labels = ['Week 1', 'Week 2', 'Week 3', 'Week 4']
-    const primary = [0, 0, 0, 0]
-    const secondary = [0, 0, 0, 0]
-
-    for (const o of paidOrders) {
-      const dt = parseDateSafe(o?.paid_at ?? o?.created_at ?? o?.ordered_at)
-      if (!dt) continue
-      const bucket = Math.min(3, Math.floor((dt.getDate() - 1) / 7))
-      primary[bucket] = Number((primary[bucket] + getOrderTotal(o)).toFixed(2))
-      secondary[bucket] += getOrderItemsCount(o)
-    }
-
-    return {
-      labels,
-      primary,
-      secondary,
-      primaryLabel: 'Paid Cash ($)',
-      secondaryLabel: 'Items sold',
-    }
-  }
-
-  const labels = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
-  const primary = Array(12).fill(0)
-  const secondary = Array(12).fill(0)
+  const primary = Array(labels.length).fill(0)
+  const secondary = Array(labels.length).fill(0)
 
   for (const o of paidOrders) {
     const dt = parseDateSafe(o?.paid_at ?? o?.created_at ?? o?.ordered_at)
     if (!dt) continue
-    const m = dt.getMonth()
-    primary[m] = Number((primary[m] + getOrderTotal(o)).toFixed(2))
-    secondary[m] += getOrderItemsCount(o)
+    const i = bucketOf(dt)
+    primary[i] = Number((primary[i] + getOrderTotal(o)).toFixed(2))
+    secondary[i] += getOrderItemsCount(o)
   }
 
   return {
@@ -197,6 +157,9 @@ function buildOverviewSeries(d, range, allOrders = []) {
     secondaryLabel: 'Items sold',
   }
 }
+
+const CASH_COLOR = '#6366f1' // indigo
+const ITEMS_COLOR = '#f59e0b' // amber
 
 function SalesUpdateChart({ data, allOrders }) {
   const [range, setRange] = useState('Daily')
@@ -216,10 +179,7 @@ function SalesUpdateChart({ data, allOrders }) {
 
   const toPoints = (arr) =>
     arr.map((val, i) => {
-      const x =
-        arr.length === 1
-          ? padX + plotW / 2
-          : padX + (i / (arr.length - 1)) * plotW
+      const x = arr.length === 1 ? padX + plotW / 2 : padX + (i / (arr.length - 1)) * plotW
       const y = padY + plotH - (Number(val || 0) / maxVal) * plotH
       return [Number(x.toFixed(1)), Number(y.toFixed(1))]
     })
@@ -238,17 +198,17 @@ function SalesUpdateChart({ data, allOrders }) {
   }
 
   return (
-    <div className="mb-6 rounded-lg border border-line bg-surface p-5">
+    <div className="mb-6 rounded-xl border border-line bg-surface p-5">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="text-base font-bold sm:text-lg">Sales Update</h2>
           <div className="mt-1 flex flex-wrap items-center gap-4 text-xs text-muted">
             <span className="inline-flex items-center gap-1.5">
-              <span className="h-2.5 w-2.5 rounded-full bg-violet-400" />
+              <span className="h-2.5 w-2.5 rounded-full bg-indigo-500" />
               {series.primaryLabel}
             </span>
             <span className="inline-flex items-center gap-1.5">
-              <span className="h-2.5 w-2.5 rounded-full bg-teal-400/80" />
+              <span className="h-2.5 w-2.5 rounded-full bg-amber-500" />
               {series.secondaryLabel}
             </span>
           </div>
@@ -261,8 +221,8 @@ function SalesUpdateChart({ data, allOrders }) {
               type="button"
               onClick={() => setRange(tab)}
               className={`rounded-md px-3 py-1.5 transition ${range === tab
-                  ? 'border border-violet-500/30 bg-violet-950/80 text-violet-100'
-                  : 'text-muted hover:text-inherit'
+                ? 'bg-indigo-600 text-white'
+                : 'text-muted hover:text-inherit'
                 }`}
             >
               {tab}
@@ -280,12 +240,12 @@ function SalesUpdateChart({ data, allOrders }) {
         >
           <defs>
             <linearGradient id="dashSoftPrimary" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="#a78bfa" stopOpacity="0.16" />
-              <stop offset="100%" stopColor="#a78bfa" stopOpacity="0.01" />
+              <stop offset="0%" stopColor={CASH_COLOR} stopOpacity="0.18" />
+              <stop offset="100%" stopColor={CASH_COLOR} stopOpacity="0.01" />
             </linearGradient>
             <linearGradient id="dashSoftSecondary" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="#2dd4bf" stopOpacity="0.14" />
-              <stop offset="100%" stopColor="#2dd4bf" stopOpacity="0.01" />
+              <stop offset="0%" stopColor={ITEMS_COLOR} stopOpacity="0.14" />
+              <stop offset="100%" stopColor={ITEMS_COLOR} stopOpacity="0.01" />
             </linearGradient>
           </defs>
 
@@ -318,8 +278,7 @@ function SalesUpdateChart({ data, allOrders }) {
           <path
             d={linePath(ptsSecondary)}
             fill="none"
-            stroke="#2dd4bf"
-            strokeOpacity="0.72"
+            stroke={ITEMS_COLOR}
             strokeWidth="2"
             strokeLinecap="round"
           />
@@ -328,8 +287,7 @@ function SalesUpdateChart({ data, allOrders }) {
           <path
             d={linePath(ptsPrimary)}
             fill="none"
-            stroke="#a78bfa"
-            strokeOpacity="0.85"
+            stroke={CASH_COLOR}
             strokeWidth="2.2"
             strokeLinecap="round"
           />
@@ -373,10 +331,7 @@ export default function Dashboard() {
     }
   }, [])
 
-  const todayMetrics = useMemo(
-    () => computeTodayMetrics(d, ordersList),
-    [d, ordersList]
-  )
+  const todayMetrics = useMemo(() => computeTodayMetrics(d, ordersList), [d, ordersList])
 
   if (err) return <Notice>{err}</Notice>
   if (!d) return <p className="text-muted">Loading…</p>
@@ -392,29 +347,29 @@ export default function Dashboard() {
       'Today sale (cash)',
       money(todayMetrics.todayCash),
       `${todayMetrics.todayOrdersCount} paid orders`,
-      'from-emerald-950/90 to-teal-950/90 border-emerald-400/25 text-emerald-100',
-      'bg-emerald-400/15 text-emerald-200',
+      'border-t-emerald-500',
+      'bg-emerald-500/15 text-emerald-500',
     ],
     [
       'Today sold (items)',
       `${todayMetrics.todayItemsCount} items`,
       todayDateLabel,
-      'from-sky-950/90 to-cyan-950/90 border-sky-400/25 text-sky-100',
-      'bg-sky-400/15 text-sky-200',
+      'border-t-sky-500',
+      'bg-sky-500/15 text-sky-500',
     ],
     [
       'All-time revenue',
       money(d.revenue),
       `${d.orders} total orders`,
-      'from-violet-950/90 to-indigo-950/90 border-violet-400/25 text-violet-100',
-      'bg-violet-400/15 text-violet-200',
+      'border-t-indigo-500',
+      'bg-indigo-500/15 text-indigo-500',
     ],
     [
       'Pending orders',
       d.pending_orders,
       `${d.total_stock} stock`,
-      'from-amber-950/90 to-stone-900/90 border-amber-400/25 text-amber-100',
-      'bg-amber-400/15 text-amber-200',
+      'border-t-amber-500',
+      'bg-amber-500/15 text-amber-500',
     ],
   ]
 
@@ -427,29 +382,27 @@ export default function Dashboard() {
 
   return (
     <>
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-        <div>
-          <h2 className="text-lg font-bold">Daily Sales & Store Overview</h2>
-          <p className="text-xs text-muted">
-            Today ({todayDateLabel}): {todayMetrics.todayOrdersCount} paid orders ·{' '}
-            {todayMetrics.todayItemsCount} items · {money(todayMetrics.todayCash)} cash
-          </p>
-        </div>
+      <div className="mb-4">
+        <h2 className="text-lg font-bold">Daily Sales & Store Overview</h2>
+        <p className="text-xs text-muted">
+          Today ({todayDateLabel}): {todayMetrics.todayOrdersCount} paid orders ·{' '}
+          {todayMetrics.todayItemsCount} items · {money(todayMetrics.todayCash)} cash
+        </p>
       </div>
 
       <div className="mb-6 grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-4">
         {topCards.map(([label, val, badge, tone, pillTone]) => (
           <div
             key={label}
-            className={`flex min-h-[124px] flex-col justify-between rounded-lg border bg-gradient-to-br px-6 py-5 ${tone}`}
+            className={`flex min-h-[124px] flex-col justify-between rounded-xl border border-line border-t-4 bg-surface px-6 py-5 ${tone}`}
           >
             <div className="flex items-start justify-between gap-3">
-              <span className="text-sm font-medium opacity-85">{label}</span>
+              <span className="text-sm font-medium text-muted">{label}</span>
               <span className={`rounded px-2.5 py-0.5 text-xs font-medium ${pillTone}`}>
                 {badge}
               </span>
             </div>
-            <div className="mt-3 text-3xl font-bold tracking-tight sm:text-[34px] leading-none">
+            <div className="mt-3 text-3xl font-bold leading-none tracking-tight sm:text-[34px]">
               {val}
             </div>
           </div>
@@ -460,7 +413,7 @@ export default function Dashboard() {
         {extraStats.map(([k, v]) => (
           <div
             key={k}
-            className="flex items-center justify-between rounded-lg border border-line bg-surface px-4 py-3"
+            className="flex items-center justify-between rounded-xl border border-line bg-surface px-4 py-3"
           >
             <span className="text-sm text-muted">{k}</span>
             <b className="text-lg">{v}</b>
@@ -470,7 +423,7 @@ export default function Dashboard() {
 
       <SalesUpdateChart data={d} allOrders={todayMetrics.allOrders} />
 
-      <div className="rounded-lg border border-line bg-surface p-5">
+      <div className="rounded-xl border border-line bg-surface p-5">
         <h3 className="mb-3 text-base font-bold">Low stock (≤ {d.low_stock_limit})</h3>
         {d.low_stock.length === 0 ? (
           <p className="text-muted">All variants are well stocked.</p>
