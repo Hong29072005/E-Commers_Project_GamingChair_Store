@@ -102,12 +102,16 @@ export default function Checkout({ cart, customer, onPlaced }) {
     setErr('')
     setBusy(true)
     try {
+      const normalizedAddress = {
+        ...a,
+        postal_code: a.postal_code.trim() ? a.postal_code.trim() : null,
+      }
       const order = await api.checkout({
         customer_id: customer.id,
         cart_id: Number(localStorage.getItem('cart_id')),
         payment_method: method,
         notes: notes || null,
-        address: a,
+        address: normalizedAddress,
       })
       if (method === 'khqr') setPending(order) // KHQR → show the QR here
       else onPlaced(order)
@@ -182,10 +186,9 @@ export default function Checkout({ cart, customer, onPlaced }) {
                   </FieldRow>
                   <FieldRow>
                     <Input
-                      placeholder="Postal code"
+                      placeholder="Postal code (optional)"
                       value={a.postal_code}
                       onChange={set('postal_code')}
-                      required
                     />
                     <Input
                       placeholder="Country"
