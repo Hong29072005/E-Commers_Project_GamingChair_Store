@@ -43,7 +43,7 @@ class AddressesController extends Controller
         'address_line2'=> 'nullable|string',
         'city'=> 'required|string',
         'state'=> 'nullable|string',
-        'postal_code'=> 'required|string',
+        'postal_code'=> 'nullable|string',
         'country'=> 'nullable|string',
         'is_default'=> 'nullable|boolean'
         ]);
