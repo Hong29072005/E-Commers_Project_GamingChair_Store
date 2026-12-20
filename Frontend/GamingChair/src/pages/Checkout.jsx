@@ -189,6 +189,7 @@ export default function Checkout({ cart, customer, onPlaced }) {
                       placeholder="Postal code (optional)"
                       value={a.postal_code}
                       onChange={set('postal_code')}
+                      required
                     />
                     <Input
                       placeholder="Country"
