@@ -23,27 +23,28 @@ class CheckoutController extends Controller
     public function store(Request $request)
     {
         $data = $request->validate([
-            'customer_id'    => 'required|integer|exists:customers,id',
-            'cart_id'        => 'required|integer|exists:carts,id',
-            'payment_method' => 'required|string|in:cash_on_delivery,khqr,aba_payway,visa',
-            'notes'          => 'nullable|string',
-            'address'                => 'required|array',
-            'address.full_name'      => 'required|string|max:255',
-            'address.phone'          => 'required|string|max:30',
-            'address.address_line1'  => 'required|string|max:255',
-            'address.address_line2'  => 'nullable|string|max:255',
-            'address.city'           => 'required|string|max:100',
-            'address.state'          => 'nullable|string|max:100',
-            'address.postal_code'    => 'nullable|string|max:20',
-            'address.country'        => 'nullable|string|max:100',
+            'customer_id'           => 'required|integer|exists:customers,id',
+            'cart_id'               => 'required|integer|exists:carts,id',
+            'payment_method'        => 'required|string|in:cash_on_delivery,khqr,aba_payway,visa',
+            'notes'                 => 'nullable|string',
+            'address'               => 'required|array',
+            'address.full_name'     => 'required|string|max:255',
+            'address.phone'         => 'required|string|max:30',
+            'address.address_line1' => 'required|string|max:255',
+            'address.address_line2' => 'nullable|string|max:255',
+            'address.city'          => 'required|string|max:100',
+            'address.state'         => 'nullable|string|max:100',
+            'address.postal_code'   => 'nullable|string|max:20',
+            'address.country'       => 'nullable|string|max:100',
         ]);
+
+        if (isset($data['address']) && array_key_exists('postal_code', $data['address'])) {
+            $trimmed = trim((string) $data['address']['postal_code']);
+            $data['address']['postal_code'] = $trimmed === '' ? null : $trimmed;
+        }
 
         $order = DB::transaction(function () use ($data) {
             $cart = Cart::with(['items.product', 'items.variant'])->findOrFail($data['cart_id']);
-
-            // if ($cart->items->isEmpty()) {
-            //     throw ValidationException::withMessages(['cart_id' => 'Your cart is empty.']);
-            // }
 
             // Build lines with server-side prices and check stock (lock rows so two buyers can't oversell)
             $lines = [];
@@ -160,7 +161,8 @@ class CheckoutController extends Controller
         });
 
         return response()->json([
-            'status' => 'success', 'message' => 'Payment completed',
+            'status' => 'success',
+            'message' => 'Payment completed',
             'data' => $order->fresh(['items', 'payments', 'shippingAddress']),
         ], 200);
     }

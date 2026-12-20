@@ -17,6 +17,7 @@ class AddressesController extends Controller
             'data' => $addresses
         ], 200);
     }
+
     // GET: Get address by ID
     function search($id)
     {
@@ -34,6 +35,7 @@ class AddressesController extends Controller
             'data' => $address
         ], 200);
     }
+
     // POST: Create new address
     function store(Request $request)
     {
@@ -50,11 +52,18 @@ class AddressesController extends Controller
             'country' => 'nullable|string',
             'is_default' => 'nullable|boolean'
         ]);
+
+        if (array_key_exists('postal_code', $data)) {
+            $trimmed = trim((string) $data['postal_code']);
+            $data['postal_code'] = $trimmed === '' ? null : $trimmed;
+        }
+
         // ប្រសិនបើ user ជ្រើសរើសអាសយដ្ឋាននេះជា default ត្រូវដក default ចេញពី address ចាស់ៗ
         if (!empty($data['is_default']) && $data['is_default'] == true) {
             Addresses::where('customer_id', $data['customer_id'])
                 ->update(['is_default' => false]);
         }
+
         $address = Addresses::create($data);
         return response()->json([
             'status' => 'success',
@@ -62,6 +71,7 @@ class AddressesController extends Controller
             'data' => $address
         ], 201);
     }
+
     // PUT: Update address
     function update(Request $request, $id)
     {
@@ -73,6 +83,7 @@ class AddressesController extends Controller
                 'data' => []
             ], 404);
         }
+
         $data = $request->validate([
             'customer_id'   => 'required|integer|exists:customers,id',
             'label'         => 'nullable|string',
@@ -86,12 +97,19 @@ class AddressesController extends Controller
             'country'       => 'nullable|string',
             'is_default'    => 'nullable|boolean'
         ]);
+
+        if (array_key_exists('postal_code', $data)) {
+            $trimmed = trim((string) $data['postal_code']);
+            $data['postal_code'] = $trimmed === '' ? null : $trimmed;
+        }
+
         // ប្រសិនបើកែប្រែឱ្យទៅជា default address ត្រូវដក default ចេញពី address ដទៃទៀត
         if (!empty($data['is_default']) && $data['is_default'] == true) {
             Addresses::where('customer_id', $data['customer_id'])
                 ->where('id', '!=', $id)
                 ->update(['is_default' => false]);
         }
+
         $address->update($data);
         return response()->json([
             'status' => 'success',
@@ -99,6 +117,7 @@ class AddressesController extends Controller
             'data' => $address
         ], 200);
     }
+
     // DELETE: Delete address
     function destroy($id)
     {
