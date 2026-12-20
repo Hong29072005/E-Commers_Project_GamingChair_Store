@@ -34,7 +34,7 @@ class CheckoutController extends Controller
             'address.address_line2'  => 'nullable|string|max:255',
             'address.city'           => 'required|string|max:100',
             'address.state'          => 'nullable|string|max:100',
-            'address.postal_code'    => 'required|string|max:20',
+            'address.postal_code'    => 'nullable|string|max:20',
             'address.country'        => 'nullable|string|max:100',
         ]);
 
