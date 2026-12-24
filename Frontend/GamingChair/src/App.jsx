@@ -1,3 +1,4 @@
+
 import { useEffect, useState } from 'react'
 import { api } from './api/api'
 import { useCart } from './hooks/useCart'
@@ -11,6 +12,9 @@ import Account from './pages/Account'
 import Checkout from './pages/Checkout'
 import Orders from './pages/Orders'
 import AdminApp from './pages/admin/AdminApp'
+import ShopPage from './pages/ShopPage'
+
+import Footer from './components/layout/Footer'
 
 export default function App() {
   const [route, setRoute] = useState(location.hash.slice(1) || '/')
@@ -55,11 +59,18 @@ export default function App() {
     if (!customer) { localStorage.setItem('after_login', '/orders'); page = <Account onLogin={login} /> }
     else page = <Orders customer={customer} highlight={placed} />
   }
+else if (route === '/shop') page = <ShopPage products={data.products} images={data.images} variants={data.variants} search={search} />
   else page = <Shop data={data} search={search} />
 
   return (<>
-    <Header
-      count={cart.count} go={go} search={search} setSearch={setSearch} customer={customer} logout={logout} />
-    {page}
-  </>)
+   <div className="flex min-h-screen flex-col">
+      <Header
+        count={cart.count} go={go} search={search} setSearch={setSearch} customer={customer} logout={logout} />
+      <main className="flex-1">{page}</main>
+      <Footer />
+    </div>
+  </>);
+
+
 }
+

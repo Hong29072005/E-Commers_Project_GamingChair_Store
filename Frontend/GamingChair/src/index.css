@@ -1,10 +1,11 @@
 @import "tailwindcss";
+@import url("https://fonts.googleapis.com/css2?family=Kantumruy+Pro:wght@400;500;600;700&display=swap");
 
 /* ---------- Your colors (they used to be CSS variables in App.css) ----------
    Now you can use them as Tailwind classes:
    bg-page, bg-surface, border-line, text-muted, bg-accent, text-accent */
 @theme {
-  --font-sans: system-ui, 'Segoe UI', sans-serif;
+  --font-sans: system-ui, "Segoe UI", sans-serif;
   --color-page: #0d0f14;
   --color-surface: #161a23;
   --color-line: #262c3a;
@@ -13,14 +14,61 @@
 }
 
 @layer base {
-  :root { color-scheme: dark; }
-  body { margin: 0; background: var(--color-page); color: #e8eaf0; }
+  :root {
+    color-scheme: dark;
+  }
+  body {
+    margin: 0;
+    background: var(--color-page);
+    color: #e8eaf0;
+  }
 
   /* Tailwind removes the default margins of headings and <p>.
      We put them back so the pages look exactly like before. */
-  h1 { font-size: 2em;    font-weight: 700; margin: 0.67em 0; }
-  h2 { font-size: 1.5em;  font-weight: 700; margin: 0.83em 0; }
-  h3 { font-size: 1.17em; font-weight: 700; margin: 1em 0; }
-  h4 { font-size: 1em;    font-weight: 700; margin: 1.33em 0; }
-  p  { margin: 1em 0; }
+  h1 {
+    font-size: 2em;
+    font-weight: 700;
+    margin: 0.67em 0;
+  }
+  h2 {
+    font-size: 1.5em;
+    font-weight: 700;
+    margin: 0.83em 0;
+  }
+  h3 {
+    font-size: 1.17em;
+    font-weight: 700;
+    margin: 1em 0;
+  }
+  h4 {
+    font-size: 1em;
+    font-weight: 700;
+    margin: 1.33em 0;
+  }
+  p {
+    margin: 1em 0;
+  }
+}
+body,
+h1,
+h2,
+h3,
+h4,
+h5,
+h6,
+button,
+input,
+select,
+textarea {
+  font-family: "Kantumruy Pro", sans-serif !important;
+}
+
+html,
+body,
+#root {
+  background: #ffffff !important;
+}
+
+body {
+ 
 }

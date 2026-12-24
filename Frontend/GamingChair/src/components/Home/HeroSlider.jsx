@@ -68,11 +68,11 @@ export default function HeroSlider() {
                   <>
                     <div
                       aria-hidden="true"
-                      className="pointer-events-none absolute inset-0 z-10 bg-gradient-to-r from-black/75 via-black/35 to-transparent"
+                      className="pointer-events-none absolute inset-0 z-0 bg-gradient-to-r from-black/75 via-black/35 to-transparent"
                     />
-                    <div className="relative z-10 flex h-full flex-col justify-center px-14 max-[760px]:px-6 max-w-2xl text-white tracking-normal pointer-events-none">
+                    <div className="relative z-0 flex h-full flex-col justify-center px-14 max-[760px]:px-6 max-w-2xl text-white tracking-normal pointer-events-none">
                       {s.title && (
-                        <h2 className="m-0 text-4xl sm:text-5xl max-[760px]:text-2xl font-bold leading-tight tracking-normal">
+                        <h2 className="m-0  text-4xl sm:text-5xl max-[760px]:text-2xl font-bold leading-tight tracking-normal">
                           {s.title}
                         </h2>
                       )}
@@ -128,13 +128,14 @@ export default function HeroSlider() {
           </div>
         )
       })}
-
+      <div className="absolute inset-0 z-0 pointer-events-none">
       <button className={`${arrow} left-3`} onClick={prev} aria-label="Previous">
         ‹
       </button>
       <button className={`${arrow} right-3`} onClick={next} aria-label="Next">
         ›
       </button>
+      </div>
 
       <div className="absolute bottom-4 left-1/2 -translate-x-1/2 flex gap-2 z-20">
         {slides.map((_, n) => (

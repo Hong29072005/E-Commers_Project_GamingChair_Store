@@ -73,7 +73,7 @@ class ProductController extends Controller
         if($product === null){
             return response()->json(
                 [
-                    'status'=>'error', 
+                    'status'=>'error',
                     'message'=>'Product not found',
                     'data'=>[]
                 ],404
@@ -100,7 +100,7 @@ class ProductController extends Controller
         return response()->json(
             [
                 'status'=>'success',
-                'message'=>'Product Updated successfully!!!!', 
+                'message'=>'Product Updated successfully!!!!',
                 'data'=>$product
             ],200
         );

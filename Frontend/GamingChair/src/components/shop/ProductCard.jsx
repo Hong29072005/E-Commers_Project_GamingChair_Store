@@ -3,7 +3,7 @@ import Price from '../ui/Price'
 
 export default function ProductCard({ p, image, variants }) {
   return (
-    <a className="block bg-surface border border-line rounded-[14px] p-3.5 transition duration-150 hover:-translate-y-[3px] hover:border-accent"
+    <a className="block bg-gray-100 border border-blue-500 rounded-[14px] p-3.5 transition duration-150 hover:-translate-y-[3px] hover:border-[#0741ab]"
       href={`#/product/${p.id}`}>
       <div className="aspect-square grid place-items-center bg-white rounded-[10px] overflow-hidden text-[60px]">
         {image ? <img className="w-full h-full object-cover" src={imageSrc(image)} alt={p.name} /> : <span>🪑</span>}
@@ -15,7 +15,8 @@ export default function ProductCard({ p, image, variants }) {
             style={{ background: v.color_hex || '#888' }} />
         ))}
       </div>
-      <Price current={money(p.sale_price ?? p.base_price)} original={p.sale_price && money(p.base_price)} />
+      
+      <Price  current={money(p.sale_price ?? p.base_price)} original={p.sale_price && money(p.base_price)} />
     </a>
   )
 }
