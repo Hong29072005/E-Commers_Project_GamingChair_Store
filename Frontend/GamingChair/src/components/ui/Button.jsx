@@ -2,7 +2,7 @@
 // small: smaller button
 // as: render another tag, e.g. <Button as="a" href="#/checkout">
 const variants = {
-  primary: 'bg-accent text-white border-0',
+  primary: 'bg-[#0741ab] text-white border-0',
   ghost: 'bg-transparent text-inherit border border-line',
   danger: 'bg-[#7a2530] text-white border-0',
 }
