@@ -43,7 +43,7 @@ export default function App() {
       .catch((e) => setError(`Cannot reach the backend: ${e.message}. Is "php artisan serve" running?`))
   }, [])
 
-  if (route.startsWith('/admin')) return <AdminApp />
+  if (route.startsWith('/admin')) return <div className="admin-page"><AdminApp /></div>
 
   let page
   if (error) page = <Page><Notice>{error}</Notice></Page>
