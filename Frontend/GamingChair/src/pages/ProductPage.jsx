@@ -37,18 +37,20 @@ export default function ProductPage({ id, data, cart }) {
 
   return (
     <Page>
-      <a href="#/" className="text-muted">← Back</a>
+      <a href="#/" className="text-muted px-4 py-2 bg-[#0741ab] text-white rounded-md hover:bg-[#0a5bcf]">← Back</a>
       <SplitLayout>
         <ImageGallery product={p} imgs={imgs} imgIdx={imgIdx} setImgIdx={setImgIdx} />
         <div>
-          <h1>{p.name}</h1>
+          <h1 className="text-2xl font-bold tracking-tight sm:text-3xl text-black">{p.name}</h1>
           {avg && <p className="text-muted">★ {avg} ({reviews.length} reviews)</p>}
           <Price big current={money(priceOf(p, variant))}
             original={p.sale_price && money(Number(p.base_price) + Number(variant?.price_adjustment ?? 0))} />
-          <p>{p.description}</p>
+          <p className="text-black">{p.description}</p>
+          <div className="text-[#0741ab]">
           {variants.length > 0 && (
             <VariantPicker variants={variants} variant={variant} onPick={(v) => { setVid(v.id); setImgIdx(0) }} />
           )}
+          </div>
           <Button disabled={variant && variant.stock_quantity < 1} onClick={addToCart}>Add to cart</Button>
           {msg && <p className="text-muted">{msg}</p>}
           <SpecsTable specs={specs} />

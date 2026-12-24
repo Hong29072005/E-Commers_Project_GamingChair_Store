@@ -8,7 +8,7 @@ export default function ProductCard({ p, image, variants }) {
       <div className="aspect-square grid place-items-center bg-white rounded-[10px] overflow-hidden text-[60px]">
         {image ? <img className="w-full h-full object-cover" src={imageSrc(image)} alt={p.name} /> : <span>🪑</span>}
       </div>
-      <h3 className="mt-3 mb-1.5 text-base">{p.name}</h3>
+      <h3 className="mt-3 mb-1.5 text-base text-black">{p.name}</h3>
       <div className="flex gap-[5px] min-h-3.5">
         {variants.slice(0, 5).map((v) => (
           <i key={v.id} title={v.color_name} className="w-3.5 h-3.5 rounded-full border border-white/20"

@@ -25,7 +25,7 @@ export default function Orders({ customer, highlight }) {
 
   return (
     <Page>
-      <h1>My orders</h1>
+      <h1 className='text-black'>My orders</h1>
       {highlight && <Notice type="success">✓ Order {highlight} placed. Thank you!</Notice>}
       {orders.length === 0 && <p className="text-muted">No orders yet. <a href="#/">Start shopping</a></p>}
       {orders.map((o) => <OrderCard key={o.id} o={o} pay={pay} refresh={refresh} />)}

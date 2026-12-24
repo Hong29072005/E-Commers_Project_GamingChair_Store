@@ -48,11 +48,11 @@ export default function Account({ onLogin }) {
       <div className="w-full max-w-[940px] grid grid-cols-[1fr_1.1fr] max-[760px]:grid-cols-1 rounded-3xl overflow-hidden border border-line shadow-2xl shadow-accent/20">
 
         {/* ===== LEFT: colorful welcome panel ===== */}
-        <div className="relative overflow-hidden p-10 max-[760px]:p-6 bg-gradient-to-br from-[#2a1b5e] via-accent to-[#4f8cff] flex flex-col justify-center">
+        <div className="relative overflow-hidden p-10 max-[760px]:p-6 bg-gradient-to-br from-[#0741ab] via-accent to-[#4f8cff] flex flex-col justify-center">
           <div className="absolute -top-20 -left-20 w-64 h-64 rounded-full bg-white/10 blur-2xl" />
           <div className="absolute -bottom-24 -right-16 w-72 h-72 rounded-full bg-black/20 blur-2xl" />
           <div className="relative">
-            <img src="/LOGO ERGO LAB.png" alt="" className="h-16 w-16 rounded-full ring-4 ring-white/30" />
+            <img src="/LOGO ERGO LAB.png" alt="" className="h-14 w-16 " />
             <h1 className="text-4xl max-[760px]:text-3xl font-extrabold text-white mt-6 mb-3 leading-tight">
               {isLogin ? 'Welcome !' : 'Join us today'}
             </h1>

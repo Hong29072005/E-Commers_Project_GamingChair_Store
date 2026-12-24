@@ -11,7 +11,7 @@ export default function CartPage({ cart }) {
     <Page>
       <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6 lg:px-8">
         <div className="mb-6 flex flex-wrap items-baseline justify-between gap-2 border-b border-white/10 pb-4">
-          <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Your Cart</h1>
+          <h1 className="text-2xl font-bold tracking-tight sm:text-3xl text-[#0741ab]">Your Cart</h1>
           {items.length > 0 && (
             <span className="text-sm text-muted">
               {itemCount} {itemCount === 1 ? 'item' : 'items'}
@@ -26,7 +26,7 @@ export default function CartPage({ cart }) {
               Explore ergonomic and gaming chairs from ERGO LAB to start your setup.
             </p>
             <div className="mt-6">
-              <Button as="a" href="#/">
+              <Button as="a" href="#/" >
                 Keep shopping
               </Button>
             </div>
