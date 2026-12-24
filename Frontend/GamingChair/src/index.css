@@ -77,3 +77,16 @@ body {
   background: #0f1117;
   color: #e5e7eb;
 }
+
+
+
+/* ប្រអប់ពណ៌សនៅទំព័រ shop (មិនប៉ះ admin) */
+body:not(:has(.admin-page)) .bg-surface {
+  background-color: #ffffff !important;
+  color: #0f172a;
+}
+
+body:not(:has(.admin-page)) .border-line {
+  border-color: #e2e8f0 !important;
+}
+
