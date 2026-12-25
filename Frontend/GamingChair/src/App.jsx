@@ -15,6 +15,7 @@ import AdminApp from './pages/admin/AdminApp'
 import ShopPage from './pages/ShopPage'
 
 import Footer from './components/layout/Footer'
+if (route.startsWith('/admin')) return <div className="admin-page"><AdminApp /></div>
 
 export default function App() {
   const [route, setRoute] = useState(location.hash.slice(1) || '/')

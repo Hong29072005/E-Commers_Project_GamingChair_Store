@@ -98,3 +98,73 @@ body:not(:has(.admin-page)) main [class*="bg-surface"] {
 body:not(:has(.admin-page)) main .text-muted {
   color: #475569 !important;
 }
+
+
+
+.admin-page,
+.admin-page > *,
+.admin-page main {
+  background-color: #eef3ff !important;
+  color: #0b1b4d !important;
+}
+.admin-page { min-height: 100vh; }
+
+.admin-page main :is(h1, h2, h3, td, th, b) { color: #0b1b4d !important; }
+.admin-page main .text-muted { color: #475569 !important; }
+
+.admin-page main table { background: #ffffff; }
+.admin-page main :is(tr, th, td) { border-color: #dbe5ff !important; }
+
+.admin-page main :is(input, select, textarea) {
+  background: #ffffff !important;
+  color: #0b1b4d !important;
+  border: 1px solid #b9ccf5 !important;
+}
+
+/* ប្រអប់ search និង status */
+.admin-page input,
+.admin-page select,
+.admin-page textarea,
+.admin-page option {
+  background-color: #ffffff !important;
+  color: #0b1b4d !important;
+  border: 1px solid #b9ccf5 !important;
+}
+
+/* Paid / Unpaid */
+.admin-page td [class*="rounded-full"]:not([class*="-100"]) {
+  color: #ffffff !important;
+  font-weight: 600;
+}
+
+/* អក្សរតូចពណ៌ប្រផេះ និងបន្ទាត់តារាង */
+.admin-page .text-muted,
+.admin-page th {
+  color: #475569 !important;
+}
+.admin-page tr,
+.admin-page th,
+.admin-page td {
+  border-color: #dbe5ff !important;
+}
+
+/* ប្រអប់ព័ត៌មាន order ដែលបើក */
+.admin-page tbody tr > td[colspan],
+.admin-page tbody tr > td[colspan] div {
+  background-color: #ffffff !important;
+  color: #0b1b4d !important;
+  border-color: #dbe5ff !important;
+}
+
+/* ប៊ូតុង Save tracking */
+.admin-page tbody td[colspan] button {
+  white-space: nowrap;
+  flex-shrink: 0;
+  color: #ffffff !important;
+}
+
+/* ពណ៌ពេលដាក់ mouse លើជួរតារាង */
+.admin-page tbody tr:hover,
+.admin-page tbody tr:hover > td {
+  background-color: #dbe8ff !important;
+}
