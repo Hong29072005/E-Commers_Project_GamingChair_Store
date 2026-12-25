@@ -220,9 +220,10 @@ export default function Checkout({ cart, customer, onPlaced }) {
                 </section>
 
                 {/* Order Notes Section */}
-                <section className="space-y-2 border-t border-white/10 pt-5">
+                <section className="space-y-2 border-t border-slate-200 pt-5 [&_textarea]:w-full">
                   <h3 className="text-base font-semibold">Delivery notes</h3>
                   <Textarea
+                    rows={3}
                     placeholder="Notes for the seller (optional)"
                     value={notes}
                     onChange={(e) => setNotes(e.target.value)}
@@ -235,17 +236,18 @@ export default function Checkout({ cart, customer, onPlaced }) {
                   <Button disabled={busy} className="w-full justify-center">
                     {busy ? (
                       "Placing order…"
-                    ) : method === "khqr" ? (
+                    ) : (
                       <span className="flex items-center justify-center gap-2">
                         <img
-                          src="/khqr.png"
+                          src={
+                            method === "khqr" ? "/khqr.png" : "/delivery.svg"
+                          }
                           alt=""
-                          className="h-6 w-auto rounded bg-white p-0.5"
+                          className="h-8 w-12 shrink-0 rounded bg-white object-contain p-0.5"
                         />
-                        Pay with KHQR · {money(cart.total)}
+                        {method === "khqr" ? "Pay with KHQR" : "Place order"} ·{" "}
+                        {money(cart.total)}
                       </span>
-                    ) : (
-                      `Place order · ${money(cart.total)}`
                     )}
                   </Button>
                 </div>
