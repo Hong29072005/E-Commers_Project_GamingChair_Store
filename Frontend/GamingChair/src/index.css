@@ -70,15 +70,13 @@ body,
 }
 
 body {
-   color: #000000 !important;
+  color: #000000 !important;
 }
 .admin-page {
   min-height: 100vh;
   background: #0f1117;
   color: #e5e7eb;
 }
-
-
 
 /* ប្រអប់ពណ៌សនៅទំព័រ shop (មិនប៉ះ admin) */
 body:not(:has(.admin-page)) .bg-surface {
@@ -99,21 +97,29 @@ body:not(:has(.admin-page)) main .text-muted {
   color: #475569 !important;
 }
 
-
-
 .admin-page,
 .admin-page > *,
 .admin-page main {
   background-color: #eef3ff !important;
   color: #0b1b4d !important;
 }
-.admin-page { min-height: 100vh; }
+.admin-page {
+  min-height: 100vh;
+}
 
-.admin-page main :is(h1, h2, h3, td, th, b) { color: #0b1b4d !important; }
-.admin-page main .text-muted { color: #475569 !important; }
+.admin-page main :is(h1, h2, h3, td, th, b) {
+  color: #0b1b4d !important;
+}
+.admin-page main .text-muted {
+  color: #475569 !important;
+}
 
-.admin-page main table { background: #ffffff; }
-.admin-page main :is(tr, th, td) { border-color: #dbe5ff !important; }
+.admin-page main table {
+  background: #ffffff;
+}
+.admin-page main :is(tr, th, td) {
+  border-color: #dbe5ff !important;
+}
 
 .admin-page main :is(input, select, textarea) {
   background: #ffffff !important;
@@ -167,4 +173,8 @@ body:not(:has(.admin-page)) main .text-muted {
 .admin-page tbody tr:hover,
 .admin-page tbody tr:hover > td {
   background-color: #dbe8ff !important;
+}
+body:not(:has(.admin-page)) main span[class*="rounded-full"]:not([class*="grid"]) {
+  color: #ffffff !important;
+  font-weight: 600;
 }
