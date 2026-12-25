@@ -2,8 +2,6 @@ import { useEffect, useMemo, useState } from 'react'
 import { money } from '../../api/api'
 import { adm } from '../../api/adminApi'
 import Notice from '../../components/ui/Notice'
-import Table from '../../components/ui/Table'
-import Tag from '../../components/ui/Tag'
 
 const PAID_LIKE_STATUSES = new Set(['paid', 'processing', 'shipped', 'completed', 'delivered'])
 
@@ -11,9 +9,7 @@ function parseDateSafe(input) {
   if (!input) return null
   if (input instanceof Date) return Number.isNaN(input.getTime()) ? null : input
   const str = String(input).trim()
-  const normalized = /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}/.test(str)
-    ? str.replace(' ', 'T')
-    : str
+  const normalized = /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}/.test(str) ? str.replace(' ', 'T') : str
   const dt = new Date(normalized)
   return Number.isNaN(dt.getTime()) ? null : dt
 }
@@ -31,9 +27,7 @@ function isSameCalendarDay(dateInput, targetDate = new Date()) {
 function isPaidOrder(o) {
   const st = String(o?.status ?? '').toLowerCase()
   const paySt = String(o?.payment_status ?? o?.pay_status ?? '').toLowerCase()
-  if (st === 'cancelled' || st === 'canceled' || st === 'refunded' || paySt === 'failed') {
-    return false
-  }
+  if (st === 'cancelled' || st === 'canceled' || st === 'refunded' || paySt === 'failed') return false
   if (o?.paid_at) return true
   if (paySt === 'paid' || paySt === 'completed' || paySt === 'success') return true
   return PAID_LIKE_STATUSES.has(st)
@@ -41,25 +35,13 @@ function isPaidOrder(o) {
 
 function getOrderTotal(o) {
   return Number(
-    o?.total_amount ??
-    o?.grand_total ??
-    o?.paid_amount ??
-    o?.subtotal ??
-    o?.total ??
-    o?.amount ??
-    0
+    o?.total_amount ?? o?.grand_total ?? o?.paid_amount ??
+    o?.subtotal ?? o?.total ?? o?.amount ?? 0
   )
 }
 
 function getOrderItemsCount(o) {
-  const list = Array.isArray(o?.items)
-    ? o.items
-    : Array.isArray(o?.order_items)
-      ? o.order_items
-      : Array.isArray(o?.orderItems)
-        ? o.orderItems
-        : null
-
+  const list = [o?.items, o?.order_items, o?.orderItems].find(Array.isArray)
   if (list && list.length > 0) {
     return list.reduce(
       (sum, item) => sum + Number(item?.quantity ?? item?.qty ?? item?.pivot?.quantity ?? 1),
@@ -71,59 +53,35 @@ function getOrderItemsCount(o) {
 
 function computeTodayMetrics(d, ordersFromApi = []) {
   const today = new Date()
-
-  const combinedOrders = [
-    ...(Array.isArray(ordersFromApi) ? ordersFromApi : []),
-    ...(Array.isArray(d?.orders_list) ? d.orders_list : []),
-    ...(Array.isArray(d?.recent_orders) ? d.recent_orders : []),
-    ...(Array.isArray(d?.orders) ? d.orders : []),
-  ]
+  const combinedOrders = [ordersFromApi, d?.orders_list, d?.recent_orders, d?.orders]
+    .filter(Array.isArray)
+    .flat()
 
   const uniqueMap = new Map()
   for (const o of combinedOrders) {
     if (!o) continue
-    const key =
-      o.id != null
-        ? String(o.id)
-        : `${o.order_number ?? ''}-${o.created_at ?? o.paid_at ?? Math.random()}`
+    const key = o.id != null
+      ? String(o.id)
+      : `${o.order_number ?? ''}-${o.created_at ?? o.paid_at ?? Math.random()}`
     uniqueMap.set(key, o)
   }
   const allOrders = Array.from(uniqueMap.values())
 
-  const todayOrdersAll = allOrders.filter((o) =>
-    isSameCalendarDay(o?.paid_at ?? o?.created_at ?? o?.ordered_at, today)
-  )
+  const paidToday = allOrders
+    .filter((o) => isSameCalendarDay(o?.paid_at ?? o?.created_at ?? o?.ordered_at, today))
+    .filter(isPaidOrder)
+  const cash = paidToday.reduce((sum, o) => sum + getOrderTotal(o), 0)
+  const items = paidToday.reduce((sum, o) => sum + getOrderItemsCount(o), 0)
 
-  const todayPaidOrders = todayOrdersAll.filter(isPaidOrder)
-
-  const computedTodayCash = todayPaidOrders.reduce((sum, o) => sum + getOrderTotal(o), 0)
-
-  const computedTodayItems = todayPaidOrders.reduce(
-    (sum, o) => sum + getOrderItemsCount(o),
-    0
-  )
-
-  const todayCash =
-    d?.today_revenue != null || d?.today_sales != null || d?.today_cash != null
-      ? Number(d?.today_revenue ?? d?.today_sales ?? d?.today_cash ?? 0)
-      : Number(computedTodayCash.toFixed(2))
-
-  const todayOrdersCount =
-    d?.today_orders != null || d?.today_paid_orders != null
-      ? Number(d?.today_orders ?? d?.today_paid_orders ?? 0)
-      : todayPaidOrders.length
-
-  const todayItemsCount =
-    d?.today_items != null || d?.today_sold != null
-      ? Number(d?.today_items ?? d?.today_sold ?? 0)
-      : computedTodayItems
-
-  return { todayCash, todayOrdersCount, todayItemsCount, allOrders }
+  return {
+    todayCash: Number(d?.today_revenue ?? d?.today_sales ?? d?.today_cash ?? cash.toFixed(2)),
+    todayOrdersCount: Number(d?.today_orders ?? d?.today_paid_orders ?? paidToday.length),
+    todayItemsCount: Number(d?.today_items ?? d?.today_sold ?? items),
+    allOrders,
+  }
 }
 
 function buildOverviewSeries(d, range, allOrders = []) {
-  const paidOrders = allOrders.filter(isPaidOrder)
-
   let labels
   let bucketOf
 
@@ -142,11 +100,7 @@ function buildOverviewSeries(d, range, allOrders = []) {
   const secondary = Array(labels.length).fill(0)
 
   const now = new Date()
-  const monday = new Date(
-    now.getFullYear(),
-    now.getMonth(),
-    now.getDate() - ((now.getDay() + 6) % 7)
-  )
+  const monday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - ((now.getDay() + 6) % 7))
   const nextMonday = new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + 7)
   const inPeriod = (dt) => {
     if (range === 'Daily') return dt >= monday && dt < nextMonday
@@ -155,7 +109,7 @@ function buildOverviewSeries(d, range, allOrders = []) {
     return sameYear
   }
 
-  for (const o of paidOrders) {
+  for (const o of allOrders.filter(isPaidOrder)) {
     const dt = parseDateSafe(o?.paid_at ?? o?.created_at ?? o?.ordered_at)
     if (!dt || !inPeriod(dt)) continue
     const i = bucketOf(dt)
@@ -163,159 +117,109 @@ function buildOverviewSeries(d, range, allOrders = []) {
     secondary[i] += getOrderItemsCount(o)
   }
 
-  return {
-    labels,
-    primary,
-    secondary,
-    currentIndex: bucketOf(now),
-    primaryLabel: 'Paid Cash ($)',
-    secondaryLabel: 'Items sold',
-  }
+  return { labels, primary, secondary, currentIndex: bucketOf(now) }
 }
 
-const CASH_COLOR = '#6366f1'
-const ITEMS_COLOR = '#f59e0b'
+const I = {
+  wallet: 'M3 7a2 2 0 0 1 2-2h13v4M3 7v11a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-9a1 1 0 0 0-1-1H5a2 2 0 0 1-2-2M16 14h2',
+  box: 'M21 8l-9-5-9 5v8l9 5 9-5V8ZM3 8l9 5 9-5M12 13v8',
+  chart: 'M5 21v-6M12 21V9M19 21V3',
+  cart: 'M3 3h2l2.7 12.4a2 2 0 0 0 2 1.6h8.6a2 2 0 0 0 2-1.6L22 8H6M9 21h.01M18 21h.01',
+  stack: 'M4 6c0-4 16-4 16 0s-16 4-16 0v12c0 4 16 4 16 0V6M4 12c0 4 16 4 16 0',
+}
+const Icon = ({ name, className = 'h-6 w-6' }) => (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"
+    strokeLinejoin="round" className={className} aria-hidden="true"><path d={I[name]} /></svg>
+)
+
+const DOTS = ['#0a6cff', '#12c2c2', '#6cc51d', '#ffc20a', '#ff8a1f', '#f0384a', '#8b2fe0', '#2563eb', '#3b22d6', '#b21fd6', '#0a9bff', '#0a6cff']
+const panel = 'rounded-2xl border border-blue-100 bg-white shadow-sm'
+
+function Spark({ values }) {
+  const max = Math.max(...values) || 1
+  const pts = values.map((v, i) => `${(i / (values.length - 1)) * 100},${28 - (v / max) * 24}`).join(' ')
+  return (
+    <svg viewBox="0 0 100 30" preserveAspectRatio="none" className="mt-2 h-10 w-full" aria-hidden="true">
+      <polygon points={`0,30 ${pts} 100,30`} fill="#9bbcf0" opacity="0.25" />
+      <polyline points={pts} fill="none" stroke="#6b95de" strokeWidth="1.5" />
+    </svg>
+  )
+}
 
 function SalesUpdateChart({ data, allOrders }) {
   const [range, setRange] = useState('Daily')
-  const series = useMemo(
-    () => buildOverviewSeries(data, range, allOrders),
-    [data, range, allOrders]
-  )
-
-  const width = 760
-  const height = 220
-  const padX = 46
-  const padY = 24
-  const plotW = width - padX * 2
-  const plotH = height - padY * 2
-  const maxVal = Math.max(1, ...series.primary, ...series.secondary)
-
-  const toPoints = (arr) =>
-    arr.map((val, i) => [
-      Number((padX + (i / (arr.length - 1)) * plotW).toFixed(1)),
-      Number((padY + plotH - (Number(val || 0) / maxVal) * plotH).toFixed(1)),
-    ])
-
-  const linePath = (pts) =>
-    pts.map(([x, y], i) => `${i === 0 ? 'M' : 'L'} ${x} ${y}`).join(' ')
-  const areaPath = (pts) =>
-    `${linePath(pts)} L ${pts[pts.length - 1][0]} ${padY + plotH} L ${pts[0][0]} ${padY + plotH} Z`
-
-  const lines = [
-    [toPoints(series.secondary), ITEMS_COLOR, 'dashSoftSecondary', '2'],
-    [toPoints(series.primary), CASH_COLOR, 'dashSoftPrimary', '2.2'],
+  const series = useMemo(() => buildOverviewSeries(data, range, allOrders), [data, range, allOrders])
+  const sum = (list) => list.reduce((a, b) => a + b, 0)
+  const now = series.currentIndex
+  const top = Math.max(...series.primary)
+  // round the axis up to a tidy number
+  const step = 10 ** Math.floor(Math.log10(top || 100))
+  const max = Math.ceil((top || 100) / (step / 2)) * (step / 2)
+  const current = { Daily: 'Today', Weekly: 'This week', Monthly: 'This month' }[range]
+  const period = { Daily: 'This week', Weekly: 'This month', Monthly: 'This year' }[range]
+  const stats = [
+    [current, series.primary[now], series.secondary[now]],
+    [period, sum(series.primary), sum(series.secondary)],
   ]
 
   return (
-    <div className="mb-6 rounded-xl border border-line bg-surface p-5">
+    <div className={`${panel} mb-6 p-5`}>
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h2 className="text-base font-bold sm:text-lg">Sales Update</h2>
-          <div className="mt-1 flex flex-wrap items-center gap-4 text-xs text-muted">
-            <span className="inline-flex items-center gap-1.5">
-              <span className="h-2.5 w-2.5 rounded-full bg-indigo-500" />
-              {series.primaryLabel}
-            </span>
-            <span className="inline-flex items-center gap-1.5">
-              <span className="h-2.5 w-2.5 rounded-full bg-amber-500" />
-              {series.secondaryLabel}
-            </span>
+        <div className="flex items-center gap-3">
+          <Icon name="chart" className="h-7 w-7 text-[#0a6cff]" />
+          <div>
+            <h2 className="text-xl font-bold text-[#0b1b4d]">Sales Update</h2>
+            <p className="text-sm text-slate-500">Track your sales performance over time</p>
           </div>
         </div>
-        <div className="inline-flex rounded-lg border border-line p-0.5 text-xs font-medium">
+        <div className="inline-flex rounded-xl border border-blue-200 text-sm font-semibold">
           {['Daily', 'Weekly', 'Monthly'].map((tab) => (
-            <button
-              key={tab}
-              type="button"
-              onClick={() => setRange(tab)}
-              className={`rounded-md px-3 py-1.5 transition ${range === tab
-                  ? 'bg-indigo-600 text-white'
-                  : 'text-muted hover:text-inherit'
-                }`}
-            >
+            <button key={tab} type="button" onClick={() => setRange(tab)} aria-pressed={range === tab}
+              className={`rounded-xl px-5 py-2 ${range === tab ? 'bg-[#0a6cff] text-white' : 'text-[#0b1b4d]'}`}>
               {tab}
             </button>
           ))}
         </div>
       </div>
 
-      <div className="mb-4">
-        <p className="text-sm text-muted">
-          {{ Daily: 'Revenue today', Weekly: 'Revenue this week', Monthly: 'Revenue this month' }[range]}
-        </p>
-        <p className="text-3xl font-bold tracking-tight">
-          {money(series.primary[series.currentIndex])}
-        </p>
-        <p className="text-xs text-muted">{series.secondary[series.currentIndex]} items sold</p>
-      </div>
-
-      <div className="overflow-x-auto">
-        <svg
-          viewBox={`0 0 ${width} ${height}`}
-          className="h-52 w-full min-w-[520px]"
-          role="img"
-          aria-label="Sales update chart"
-        >
-          <defs>
-            {lines.map(([, color, id]) => (
-              <linearGradient key={id} id={id} x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor={color} stopOpacity="0.16" />
-                <stop offset="100%" stopColor={color} stopOpacity="0.01" />
-              </linearGradient>
-            ))}
-          </defs>
-
-          {[0, 0.25, 0.5, 0.75, 1].map((ratio) => {
-            const y = padY + plotH - ratio * plotH
-            return (
-              <g key={ratio}>
-                <line
-                  x1={padX}
-                  y1={y}
-                  x2={width - padX}
-                  y2={y}
-                  stroke="currentColor"
-                  strokeOpacity="0.08"
-                  strokeDasharray="3 3"
-                />
-                <text
-                  x={padX - 8}
-                  y={y + 4}
-                  textAnchor="end"
-                  className="fill-current text-[10px] opacity-50"
-                >
-                  {Math.round(maxVal * ratio)}
-                </text>
-              </g>
-            )
-          })}
-
-          {lines.map(([pts, color, id, stroke]) => (
-            <g key={id}>
-              <path d={areaPath(pts)} fill={`url(#${id})`} />
-              <path
-                d={linePath(pts)}
-                fill="none"
-                stroke={color}
-                strokeWidth={stroke}
-                strokeLinecap="round"
-              />
-            </g>
+      <div className="flex flex-col gap-5 lg:flex-row">
+        <div className="grid grid-cols-2 content-start gap-3 lg:w-[380px]">
+          {stats.map(([label, cash, items]) => (
+            <div key={label} className="rounded-xl border border-blue-100 bg-blue-50 p-4">
+              <p className="text-sm text-slate-600">{label}</p>
+              <p className="text-2xl font-bold text-[#0b1b4d]">{money(cash)}</p>
+              <p className="text-sm text-emerald-600">{items} items</p>
+              <Spark values={series.primary} />
+            </div>
           ))}
+        </div>
 
-          {lines[1][0].map(([x], i) => (
-            <text
-              key={series.labels[i]}
-              x={x}
-              y={height - 4}
-              textAnchor="middle"
-              className="fill-current text-[10px] opacity-50"
-            >
-              {series.labels[i]}
-            </text>
-          ))}
-        </svg>
+        <div className="min-w-0 flex-1 overflow-x-auto">
+          <div className="flex min-w-[520px] pt-8">
+            <div className="flex h-56 w-14 flex-col justify-between text-right text-xs text-slate-500">
+              {[1, 0.8, 0.6, 0.4, 0.2, 0].map((r) => <span key={r} className="h-0 -translate-y-2 pr-2">{Math.round(max * r).toLocaleString()}</span>)}
+            </div>
+            {series.labels.map((name, i) => {
+              const value = series.primary[i]
+              const height = (value / max) * 100
+              return (
+                <div key={name} className="flex-1 text-center" title={`${name}: ${money(value)}`}>
+                  <div className="relative h-56 border-b-2 border-l border-l-slate-200" style={{ borderBottomColor: DOTS[i % DOTS.length] }}>
+                    <span className="absolute -bottom-[7px] left-1/2 z-10 h-3 w-3 -translate-x-1/2 rounded-full" style={{ background: DOTS[i % DOTS.length] }} />
+                    {value > 0 && (
+                      <>
+                        <div className={`absolute inset-x-1 bottom-0 mx-auto max-w-12 rounded-t-lg ${i === now ? 'bg-gradient-to-t from-[#0057f0] to-[#0a96ff]' : 'bg-[#8fb8ff]'}`} style={{ height: `${height}%` }} />
+                        <span className="absolute left-1/2 -translate-x-1/2 whitespace-nowrap rounded-md border border-[#0842a8] bg-[#0842a8] px-2 py-0.5 text-xs font-bold text-white" style={{ bottom: `calc(${height}% + 6px)` }}>{money(value)}</span>
+                      </>
+                    )}
+                  </div>
+                  <p className="mt-3 text-sm font-semibold text-[#0b1b4d]">{name}</p>
+                  <p className={`text-xs ${i === now ? 'font-bold text-[#0a6cff]' : 'text-slate-500'}`}>{series.secondary[i]} items</p>
+                </div>
+              )
+            })}
+          </div>
+        </div>
       </div>
     </div>
   )
@@ -327,143 +231,113 @@ export default function Dashboard() {
   const [err, setErr] = useState('')
 
   useEffect(() => {
-    adm
-      .dashboard()
-      .then(setD)
-      .catch((e) => setErr(e.message))
-
+    adm.dashboard().then(setD).catch((e) => setErr(e.message))
     if (typeof adm.orders === 'function') {
-      adm
-        .orders()
+      adm.orders()
         .then((res) => {
           if (Array.isArray(res)) setOrdersList(res)
           else if (Array.isArray(res?.data)) setOrdersList(res.data)
         })
-        .catch(() => { })
+        .catch(() => {})
     }
   }, [])
 
-  const todayMetrics = useMemo(() => computeTodayMetrics(d, ordersList), [d, ordersList])
+  const today = useMemo(() => computeTodayMetrics(d, ordersList), [d, ordersList])
 
   if (err) return <Notice>{err}</Notice>
   if (!d) return <p className="text-muted">Loading…</p>
 
-  const todayDateLabel = new Date().toLocaleDateString('en-GB', {
-    day: '2-digit',
-    month: 'short',
-    year: 'numeric',
-  })
-
-  const topCards = [
-    [
-      'Today sale (cash)',
-      money(todayMetrics.todayCash),
-      `${todayMetrics.todayOrdersCount} paid orders`,
-      'border-t-emerald-500',
-      'bg-emerald-500/15 text-emerald-500',
-    ],
-    [
-      'Today sold (items)',
-      `${todayMetrics.todayItemsCount} items`,
-      todayDateLabel,
-      'border-t-sky-500',
-      'bg-sky-500/15 text-sky-500',
-    ],
-    [
-      'All-time revenue',
-      money(d.revenue),
-      `${d.orders} total orders`,
-      'border-t-indigo-500',
-      'bg-indigo-500/15 text-indigo-500',
-    ],
-    [
-      'Pending orders',
-      d.pending_orders,
-      `${d.total_stock} stock`,
-      'border-t-amber-500',
-      'bg-amber-500/15 text-amber-500',
-    ],
+  const date = new Date().toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })
+  const cards = [
+    ['Today sale (cash)', money(today.todayCash), `${today.todayOrdersCount} paid orders`, 'wallet', 'to-blue-100 border-r-blue-600', 'bg-blue-600'],
+    ['Today sold (items)', `${today.todayItemsCount} items`, date, 'box', 'to-indigo-100 border-r-indigo-600', 'bg-indigo-600'],
+    ['All-time revenue', money(d.revenue), `${d.orders} orders`, 'chart', 'to-amber-100 border-r-amber-500', 'bg-amber-600'],
+    ['Pending orders', d.pending_orders, `${d.total_stock} stock`, 'cart', 'to-emerald-100 border-r-emerald-600', 'bg-emerald-600'],
   ]
-
-  const extraStats = [
-    ['Today orders', todayMetrics.todayOrdersCount],
-    ['Today items', todayMetrics.todayItemsCount],
-    ['Products', d.products],
-    ['Total stock', d.total_stock],
+  const small = [
+    ['Today orders', today.todayOrdersCount, 'cart'],
+    ['Today items', today.todayItemsCount, 'box'],
+    ['Products', d.products, 'box'],
+    ['Total stock', d.total_stock, 'stack'],
   ]
 
   return (
-    <>
-      <div className="mb-4">
-        <h2 className="text-lg font-bold">Daily Sales & Store Overview</h2>
-        <p className="text-xs text-muted">
-          Today ({todayDateLabel}): {todayMetrics.todayOrdersCount} paid orders ·{' '}
-          {todayMetrics.todayItemsCount} items · {money(todayMetrics.todayCash)} cash
+    <div className="relative isolate overflow-hidden rounded-3xl bg-[#eef3ff] p-5 text-[#0b1b4d]">
+      {/* decorative blue ribbons behind the header */}
+      <div aria-hidden="true" className="pointer-events-none absolute -top-40 right-24 -z-10 h-96 w-40 rotate-45 bg-gradient-to-b from-[#0057e6] to-[#3f9bff]/20" />
+      <div aria-hidden="true" className="pointer-events-none absolute -top-40 right-72 -z-10 h-96 w-20 rotate-45 bg-gradient-to-b from-[#3f8cff]/60 to-transparent" />
+      <div className="absolute right-5 top-5 hidden flex-col items-end gap-3 md:flex">
+        <span className="rounded-full border border-blue-200 bg-white px-5 py-2 text-sm font-semibold">{date}</span>
+        {/* <span aria-hidden="true" className="text-4xl font-black italic text-[#7ea6ee]"></span> */}
+      </div>
+      <div className="mb-5">
+        <h1 className="flex items-center gap-3 text-3xl font-extrabold text-[#0b1b4d]">
+          <Icon name="chart" className="h-9 w-9 text-[#0a6cff]" /> Dashboard
+        </h1>
+        <p className="font-medium">Daily Sales & Store Overview</p>
+        <p className="mt-2 text-sm font-medium">
+          Today ({date}) • Paid orders: {today.todayOrdersCount} • {money(today.todayCash)} cash
         </p>
       </div>
 
-      <div className="mb-6 grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-4">
-        {topCards.map(([label, val, badge, tone, pillTone]) => (
-          <div
-            key={label}
-            className={`flex min-h-[124px] flex-col justify-between rounded-xl border border-line border-t-4 bg-surface px-6 py-5 ${tone}`}
-          >
-            <div className="flex items-start justify-between gap-3">
-              <span className="text-sm font-medium text-muted">{label}</span>
-              <span className={`rounded px-2.5 py-0.5 text-xs font-medium ${pillTone}`}>
-                {badge}
-              </span>
-            </div>
-            <div className="mt-3 text-3xl font-bold leading-none tracking-tight sm:text-[34px]">
-              {val}
+      <div className="mb-5 grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
+        {cards.map(([label, value, badge, icon, tone, circle]) => (
+          <div key={label} className={`flex items-center gap-4 rounded-2xl border border-blue-100 border-r-4 bg-gradient-to-br from-white p-5 shadow-sm ${tone}`}>
+            <span className={`grid h-16 w-16 shrink-0 place-items-center rounded-full text-white ${circle}`}><Icon name={icon} className="h-8 w-8" /></span>
+            <div>
+              <p className="text-sm text-slate-600">{label}</p>
+              <p className="text-3xl font-bold">{value}</p>
+              <span className="mt-1 inline-block rounded-lg bg-white/70 px-2 py-0.5 text-xs">{badge}</span>
             </div>
           </div>
         ))}
       </div>
 
-      <div className="mb-6 grid grid-cols-2 gap-3.5 sm:grid-cols-4">
-        {extraStats.map(([k, v]) => (
-          <div
-            key={k}
-            className="flex items-center justify-between rounded-xl border border-line bg-surface px-4 py-3"
-          >
-            <span className="text-sm text-muted">{k}</span>
-            <b className="text-lg">{v}</b>
+      <div className="mb-5 grid grid-cols-2 gap-5 xl:grid-cols-4">
+        {small.map(([label, value, icon]) => (
+          <div key={label} className={`${panel} flex items-center gap-3 px-4 py-4`}>
+            <Icon name={icon} className="h-7 w-7 text-[#0a6cff]" />
+            <span className="flex-1 text-sm text-slate-600">{label}</span>
+            <b className="text-xl">{value}</b>
           </div>
         ))}
       </div>
 
-      <SalesUpdateChart data={d} allOrders={todayMetrics.allOrders} />
+      <SalesUpdateChart data={d} allOrders={today.allOrders} />
 
-      <div className="rounded-xl border border-line bg-surface p-5">
-        <h3 className="mb-3 text-base font-bold">Low stock (≤ {d.low_stock_limit})</h3>
+      <div className={`${panel} p-5`}>
+        <h3 className="mb-3 font-bold text-[#0b1b4d]">Low stock (≤ {d.low_stock_limit})</h3>
         {d.low_stock.length === 0 ? (
-          <p className="text-muted">All variants are well stocked.</p>
+          <p className="text-slate-500">All variants are well stocked.</p>
         ) : (
-          <Table>
-            <thead>
-              <tr>
-                <th>Product</th>
-                <th>Color</th>
-                <th>Stock</th>
-              </tr>
-            </thead>
-            <tbody>
-              {d.low_stock.map((v) => (
-                <tr key={v.variant_id}>
-                  <td>{v.product_name}</td>
-                  <td>{v.color_name}</td>
-                  <td>
-                    <Tag status={v.stock_quantity === 0 ? 'cancelled' : 'pending'}>
-                      {v.stock_quantity}
-                    </Tag>
-                  </td>
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-base">
+              <thead>
+                <tr className="border-b border-slate-200 bg-slate-50">
+                  <th className="px-4 py-3">Product</th>
+                  <th className="px-4 py-3">Color</th>
+                  <th className="px-4 py-3">Stock</th>
                 </tr>
-              ))}
-            </tbody>
-          </Table>
+              </thead>
+              <tbody>
+                {d.low_stock.map((v) => (
+                  <tr key={v.variant_id} className="border-b border-slate-200">
+                    <td className="px-4 py-3 font-medium">{v.product_name}</td>
+                    <td className="px-4 py-3">{v.color_name}</td>
+                    <td className="px-4 py-3">
+                      <span className={`inline-block rounded-full px-3 py-1 text-sm font-bold ${
+                        v.stock_quantity === 0 ? 'bg-red-100 text-red-700' : 'bg-amber-100 text-amber-800'
+                      }`}>
+                        {v.stock_quantity === 0 ? 'Out of stock' : `${v.stock_quantity} left`}
+                      </span>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         )}
       </div>
-    </>
+    </div>
   )
 }

@@ -20,7 +20,9 @@ export default function AdminApp() {
     <div className="grid grid-cols-[220px_1fr] max-[760px]:grid-cols-1 min-h-screen">
       <AdminSidebar tab={tab} setTab={setTab} onLogout={() => { localStorage.removeItem('admin_token'); setAuthed(false) }} />
       <section className="px-7 py-6 overflow-x-auto">
-        <h1>{{ dashboard: 'Dashboard', products: 'Products & stock', orders: 'Orders' }[tab]}</h1>
+       {tab !== 'dashboard' && (
+  <h1>{tab === 'products' ? 'Products & stock' : 'Orders'}</h1>
+)}
         {tab === 'dashboard' && <Dashboard />}
         {tab === 'products' && <Products />}
         {tab === 'orders' && <AdminOrders />}
