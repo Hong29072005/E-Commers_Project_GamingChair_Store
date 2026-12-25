@@ -37,7 +37,7 @@ export default function ProductPage({ id, data, cart }) {
 
   return (
     <Page>
-      <a href="#/" className="text-muted px-4 py-2 bg-[#0741ab] text-white rounded-md hover:bg-[#0a5bcf]">← Back</a>
+      <a href="#/" className=" px-4 py-2 bg-[#0741ab] text-white rounded-md hover:bg-[#0a5bcf]">← Back</a>
       <SplitLayout>
         <ImageGallery product={p} imgs={imgs} imgIdx={imgIdx} setImgIdx={setImgIdx} />
         <div>

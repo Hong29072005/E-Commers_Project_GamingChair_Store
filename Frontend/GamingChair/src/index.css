@@ -178,3 +178,42 @@ body:not(:has(.admin-page)) main span[class*="rounded-full"]:not([class*="grid"]
   color: #ffffff !important;
   font-weight: 600;
 }
+
+
+/* ប្រអប់ Add / Edit product ក្នុង admin */
+.admin-page [class*="bg-surface"]:not(aside),
+.admin-page [class*="bg-bg"],
+.admin-page dialog,
+.admin-page form {
+  background-color: #ffffff !important;
+  color: #0b1b4d !important;
+  border-color: #dbe5ff !important;
+}
+
+.admin-page form :is(h1, h2, h3, h4, label) {
+  color: #0b1b4d !important;
+}
+
+.admin-page form p {
+  color: #475569 !important;
+}
+
+
+
+/* ទំព័រ Admin login */
+.admin-page form:has(input[type="password"]) {
+  padding: 20px;
+  border-radius: 16px;
+  box-shadow: 0 8px 24px rgba(8, 66, 168, 0.12);
+}
+
+.admin-page form:has(input[type="password"]) input,
+.admin-page form:has(input[type="password"]) input:disabled {
+  background-color: #ffffff !important;
+  color: #0b1b4d !important;
+  -webkit-text-fill-color: #0b1b4d;
+  border: 1px solid #b9ccf5 !important;
+  opacity: 1;
+}
+
+/* email/password ដែល Chrome បំពេញស្វ័យ
